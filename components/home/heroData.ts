@@ -2,7 +2,7 @@
 import { prisma } from "@/lib/prisma";
 import { breakdown, type SizeKey } from "@/lib/earnings";
 import { displayName, PUBLIC_ART } from "@/components/browse/data";
-import type { HeroArt } from "./HeroStory";
+import type { HeroArt } from "./HeroWall";
 
 const select = {
   artistId: true, slug: true, title: true, imageUrl: true, sensitive: true,
