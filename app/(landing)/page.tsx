@@ -10,7 +10,7 @@ import { InlineBadges } from "@/components/artist/TrustBlock";
 import { getTrustBySlug } from "@/lib/artistTrust";
 import ClaimHandle from "@/components/home/ClaimHandle";
 import CodeNote from "@/components/qr/CodeNote";
-import HeroStory from "@/components/home/HeroStory";
+import HeroWall from "@/components/home/HeroWall";
 import { getHeroData } from "@/components/home/heroData";
 import SalonStrip from "@/components/home/SalonStrip";
 import HeroPrints from "@/components/home/HeroPrints";
@@ -70,7 +70,7 @@ export default async function Home({ searchParams }: { searchParams?: Record<str
           </div>
           {heroArt && (
             <div className="hidden lg:block">
-              <HeroStory art={heroArt} perPrint={perPrint} price={price} monthBefore={monthBefore} />
+              <HeroWall art={heroArt} perPrint={perPrint} price={price} />
             </div>
           )}
         </div>
