@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/image";
 
 /**
  * The artist's uploaded banner (cropped around their focus point), or a wide crop of their best piece softened into a painterly band:

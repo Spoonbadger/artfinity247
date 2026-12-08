@@ -44,7 +44,11 @@ const nextConfig = {
   // and Telegram (no link preview). This keeps them in <head> for everyone, as on Next 14.
   htmlLimitedBots: /.*/,
   images: {
+    // Cloudinary images are resized by Cloudinary (components/ui/image.tsx), so only local files use Vercel's
+    // optimizer, whose cache reads the free plan caps. Kept so an Image that skips the wrapper still works.
     remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
+    // Browsers keep optimized images 30 days instead of 60 seconds, so return visits don't ask again.
+    minimumCacheTTL: 2592000,
   },
   // TDMRep (W3C): reserve text-and-data-mining rights on every page and image.
   async headers() {

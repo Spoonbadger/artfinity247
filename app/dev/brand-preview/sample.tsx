@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import { Menu, ShoppingBag } from "lucide-react";
 import Logo from "@/components/af/Logo";
 import { Brushed } from "@/components/af/Brush";
