@@ -1,7 +1,7 @@
 "use client";
 
 import { KeyboardEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import { FRAME_HEX, ROOM_SIZE_IN, printBox, type RoomFrame, type RoomSize } from "@/lib/rooms";
 import { photoScenesOn, photoSrc } from "@/lib/scenes/client";
 import { RoomScene } from "@/components/rooms/RoomScene";
@@ -9,11 +9,12 @@ import ArtZoom from "@/components/art/ArtZoom";
 import { useSensitivePref } from "@/components/site/useSensitivePref";
 import { cn } from "@/lib/utils";
 import type { Detail, GalleryRoom } from "@/lib/artGallery";
+import { isCloudinary, sizedSrc } from "@/lib/cloudinaryImage";
 
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
-const canOptimize = (src: string) => src.startsWith("/") || src.includes("res.cloudinary.com");
-/** The image at a given width through Next's optimizer (same origin), or as-is when it can't be optimized. */
-const sized = (src: string, w: number) => (canOptimize(src) ? `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75` : src);
+const canOptimize = (src: string) => src.startsWith("/") || isCloudinary(src);
+/** The image at a given width: Cloudinary resizes its own, local files go through Next's optimizer. */
+const sized = sizedSrc;
 
 /** A 3× crop in the 5:4 frame, as fractions of an image of this aspect (mirrors lib/artGallery.ts). */
 function crop(d: Detail, aspect: number) {

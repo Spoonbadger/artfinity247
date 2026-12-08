@@ -1,7 +1,7 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import { MaxWidthWrapper } from "@/components/layout";
 import NavLinks from "@/components/NavLinks";
 import SocialAccountLinks from "@/components/SocialAccountLinks";

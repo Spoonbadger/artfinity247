@@ -6,7 +6,8 @@ import MerchPreview from "@/components/art/MerchPreview";
 import SortableReviews, { ReviewSortPill, useReviewSort } from "@/components/reviews/SortableReviews";
 import type { PublicReview, ReviewSummary } from "@/components/reviews/format";
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/ui/image";
+import { isCloudinary } from "@/lib/cloudinaryImage";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { MapPin, ShoppingBag } from "lucide-react";
@@ -36,7 +37,7 @@ const MORE_SORTS: { value: MoreSort; label: string }[] = [
 ];
 
 
-const canOptimize = (src: string) => src.startsWith("/") || src.includes("res.cloudinary.com");
+const canOptimize = (src: string) => src.startsWith("/") || isCloudinary(src);
 
 const cartKey = (p: { id: string; selectedSize: string; frameChosen: boolean; frameColor: string | null }) =>
   [p.id, p.selectedSize, p.frameChosen ? "framed" : "unframed", p.frameColor ?? ""].join("|");

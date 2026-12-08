@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import { cn, shuffleArray } from "@/lib/utils";
 import { ActionButtonType } from "@/types";
 import ActionButtons from "@/components/ActionButtons";
