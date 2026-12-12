@@ -127,11 +127,20 @@ export async function recordCheckoutOrder(
       // Limited editions: number the prints inside one transaction that locks each artwork.
       // Stripe already took the money, so a line that no longer fits (two checkouts racing for
       // the last prints) is still recorded, without a number, and logged for a refund.
+      let oversold = false
       await db.$transaction(async (tx) => {
         const { numbers, shortfalls } = await claimEditionNumbers(tx, itemsToCreate.map((it) => ({ artworkId: it.artworkId, quantity: it.quantity })))
-        if (shortfalls.length) console.error("EDITION OVERSOLD: refund needed", { orderId: order.id, shortfalls })
+        if (shortfalls.length) {
+          oversold = true
+          console.error("EDITION OVERSOLD: refund needed", { orderId: order.id, shortfalls })
+        }
         await tx.orderItem.createMany({ data: itemsToCreate.map((it, i) => ({ ...it, editionNumber: numbers[i] })) })
       })
+      // An admin has to refund it: an urgent alert, not just a log line. Loaded on demand so the pure tests stay light.
+      if (oversold) {
+        const { raiseAlert, alertKey } = await import("@/lib/alerts")
+        await raiseAlert({ kind: "edition_oversold", key: alertKey.editionOversold(order.id), title: `Order ${order.id.slice(-6).toUpperCase()} bought a limited edition print that had sold out. Refund the buyer.`, link: `/admin/orders/${order.id}`, severity: "urgent" })
+      }
     }
   }
 

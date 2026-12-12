@@ -23,6 +23,14 @@ export default async function EmailConfirmed({ searchParams }: { searchParams: {
   const me = user?.id ? await prisma.artist.findUnique({ where: { id: user.id }, select: { email: true, emailVerifiedAt: true, stripeAccountId: true, stripePayoutsEnabled: true } }) : null;
   // A used link from someone who's already confirmed is good news, not an error.
   const done = status === "ok" || !!me?.emailVerifiedAt;
+  // Until something has sold there's no money to send, so the next step is a code on show, not bank details.
+  const [piece, sold] = user?.id && done
+    ? await Promise.all([
+        prisma.artwork.findFirst({ where: { artistId: user.id, slug: { not: null }, status: { not: "REJECTED" } }, orderBy: { createdAt: "desc" }, select: { slug: true } }),
+        prisma.orderItem.count({ where: { artwork: { artistId: user.id }, order: { paymentStatus: "paid", kind: { not: "bulk" } } } }),
+      ])
+    : [null, 0];
+  const printFirst = !!me && sold === 0 && connectStatus(me) === "not_connected";
 
   if (done) {
     return (
@@ -32,10 +40,16 @@ export default async function EmailConfirmed({ searchParams }: { searchParams: {
             Email <Brushed>confirmed</Brushed>
           </h1>
           <p className="t-body text-ink-2">
-            {status === "ok" ? "Thanks." : "You'd already confirmed it."} Payouts and newsletters are on. Next, tell us where to send your money.
+            {status === "ok" ? "Thanks." : "You'd already confirmed it."} Payouts and newsletters are on.{printFirst ? " Next, print a code and put it up by your painting." : " Next, tell us where to send your money."}
           </p>
           <p className="t-small">Each month&apos;s sales are paid by the {ordinal(PAYOUT_DAY_OF_MONTH)} of the next month, to your bank through Stripe.</p>
-          {me ? (
+          {me && printFirst ? (
+            <>
+              {/* Nothing sold yet: a code on show comes before bank details (sign-up says payouts wait for the first sale). */}
+              <Link href={piece?.slug ? `/studio/print?pieces=${encodeURIComponent(piece.slug)}` : "/studio/art/new"} className="btn btn-blue btn-lg w-full">{piece?.slug ? "Print your code" : "Add your first piece"}</Link>
+              <Link href="/studio" className="btn btn-ghost btn-lg w-full">Go to my Studio</Link>
+            </>
+          ) : me ? (
             <>
               {/* Straight into Stripe's payout setup: no stop on Money to press "Connect" again. */}
               {connectMode() !== "off" && connectStatus(me) !== "ready" ? (

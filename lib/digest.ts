@@ -66,7 +66,7 @@ type ArtistRow = {
 export async function buildDigest(a: ArtistRow, now: Date): Promise<ArtistDigest> {
   const from = new Date(now.getTime() - 7 * DAY);
   const base = BASE();
-  const [stats, items, reviews, followers, noScenes, codes, followerTotal] = await Promise.all([
+  const [stats, items, reviews, followers, noScenes, codes, followerTotal, soldEver] = await Promise.all([
     getArtistAnalytics(a.id, 7, now),
     prisma.orderItem.findMany({
       where: { artwork: { artistId: a.id }, order: { paymentStatus: "paid", kind: { not: "bulk" }, createdAt: { gte: from, lt: now } } },
@@ -77,6 +77,7 @@ export async function buildDigest(a: ArtistRow, now: Date): Promise<ArtistDigest
     prisma.artwork.count({ where: { artistId: a.id, status: "APPROVED", roomScenes: { isEmpty: true } } }),
     prisma.qrCode.count({ where: { artistId: a.id } }),
     prisma.follower.count({ where: { artistId: a.id, confirmedAt: { not: null }, unsubscribedAt: null } }),
+    prisma.orderItem.count({ where: { artwork: { artistId: a.id }, order: { paymentStatus: "paid", kind: { not: "bulk" } } } }),
   ]);
 
   const refunds = await activeRefunds(Array.from(new Set(items.map((i) => i.orderId))));
@@ -111,11 +112,15 @@ export async function buildDigest(a: ArtistRow, now: Date): Promise<ArtistDigest
   // One tip. Fixes first (they cost the artist money), then nudges.
   const status = connectStatus(a);
   let tip: Tip | null = null;
+  // Nothing has ever sold and no code exists: there's no money waiting, so the first thing to do is get a code on
+  // show (sign-up says "we'll ask where to send money after your first sale"). Stripe leads again once something sells.
+  const printTip: Tip = { fix: false, text: "You haven't printed a QR code yet. Put one next to your work at your next show or café wall.", link: `${base}/studio/qr` };
   // Payouts are Stripe-only: until it's set up, earnings wait in their balance.
-  if (status === "pending") tip = { fix: true, text: "Your Stripe setup isn't finished. Finish it so we can pay you.", link: `${base}/studio/money` };
+  if (status === "not_connected" && codes === 0 && soldEver === 0) tip = printTip;
+  else if (status === "pending") tip = { fix: true, text: "Your Stripe setup isn't finished. Finish it so we can pay you.", link: `${base}/studio/money` };
   else if (status === "not_connected") tip = { fix: true, text: "Connect Stripe so we can pay you. Your earnings wait until you do.", link: `${base}/studio/money` };
   else if (noScenes > 0) tip = { fix: false, text: `${noScenes} ${noScenes === 1 ? "painting has" : "paintings have"} no room scenes picked. Buyers who see a piece on a wall buy more often.`, link: `${base}/studio/rooms` };
-  else if (codes === 0) tip = { fix: false, text: "You haven't printed a QR code yet. Put one next to your work at your next show or café wall.", link: `${base}/studio/qr` };
+  else if (codes === 0) tip = printTip;
   else if (followerTotal === 0) tip = { fix: false, text: "Nobody follows you yet. Add your Artfinity link to your Instagram bio so fans can follow.", link: `${base}/studio/followers` };
 
   const reviewCount = reviews._count._all;

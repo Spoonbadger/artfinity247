@@ -193,6 +193,14 @@ export default function ScanView({
         router.refresh();
         return;
       }
+      if (res.status === 400) {
+        // The server's own reason (a size that's no longer printable, a piece taken down), not a generic failure.
+        const { error } = await res.json().catch(() => ({ error: "" }));
+        toast.error(error && error !== "Bad request" ? error : "Checkout didn't open. It's in your cart, try from there.");
+        setBusy(false);
+        router.refresh();
+        return;
+      }
       if (!res.ok) throw new Error(await res.text());
       const { url } = await res.json();
       if (!url) throw new Error("No checkout url");

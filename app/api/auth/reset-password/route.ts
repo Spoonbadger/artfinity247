@@ -4,6 +4,7 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { hash } from "bcryptjs";
 import { signAuthToken } from "@/lib/auth";
+import { rateLimit } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic"
 
@@ -13,6 +14,10 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (!rateLimit(`reset-password:${ip}`, process.env.NODE_ENV === "production" ? 10 : 300, 10 * 60_000)) {
+    return NextResponse.json({ error: "Too many tries. Wait a few minutes, then try again.", code: "rate_limited" }, { status: 429 });
+  }
   try {
     const body = await req.json();
     const { token, password } = schema.parse(body);

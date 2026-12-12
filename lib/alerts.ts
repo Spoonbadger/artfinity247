@@ -47,6 +47,10 @@ export const alertKey = {
   orderUndelivered: (orderId: string) => `order_undelivered:${orderId}`,
   /** One per job (lib/jobs/run.ts raises it on a failed run and resolves it on the next good one). */
   jobFailed: (job: string) => `job_failed:${job}`,
+  editionOversold: (orderId: string) => `edition_oversold:${orderId}`,
+  /** One per Stripe charge: partial refunds on the same charge share the one alert. */
+  stripeRefund: (chargeId: string) => `stripe_refund:${chargeId}`,
+  chargeback: (disputeId: string) => `chargeback:${disputeId}`,
 };
 
 export type RaiseAlertInput = {

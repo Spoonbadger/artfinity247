@@ -3,6 +3,7 @@
 //   unknown code       → 302 /?code=unknown
 //   ended or inactive  → 302 /@handle?expired=1
 //   live               → record the scan (in the background), 302 /@handle/art/<slug>?c=<CODE> or /@handle?c=<CODE>
+//   piece in review    → 302 /@handle?c=<CODE>&soon=1 (scan counted; the page offers Follow)
 //   at a Place that has ended (closed, or past its last day; lib/placeRules.ts), its afterEnd choice:
 //     art   → the painting as usual (the art page leaves out "You scanned this at …")
 //     page  → /@handle?c=<CODE> (scan counted)
@@ -32,7 +33,9 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
 
   const art = route !== "page" && qr.artwork && qr.artwork.status === "APPROVED" && qr.artwork.slug ? qr.artwork : null;
   // Straight to the artist-handle URL (no second hop through /art/<slug>).
-  const res = go(req, art ? `${artPath(handle, art.slug!)}?c=${qr.code}` : `${artistPath(handle)}?c=${qr.code}`);
+  // A piece still in review can't be shown yet: the artist's page says so and offers Follow, instead of looking like a wrong turn.
+  const soon = !art && route !== "page" && qr.artwork?.status === "PENDING";
+  const res = go(req, art ? `${artPath(handle, art.slug!)}?c=${qr.code}` : `${artistPath(handle)}?c=${qr.code}${soon ? "&soon=1" : ""}`);
 
   // Remember the code for a week so a sale a few clicks later is still credited to it.
   res.cookies.set(CODE_COOKIE, qr.code, { httpOnly: true, sameSite: "lax", secure: req.nextUrl.protocol === "https:", path: "/", maxAge: 60 * 60 * 24 * 7 });

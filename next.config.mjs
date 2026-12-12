@@ -39,7 +39,22 @@ const nextConfig = {
   // TDMRep (W3C): reserve text-and-data-mining rights on every page and image.
   async headers() {
     return [
-      { source: "/:path*", headers: [{ key: "tdm-reservation", value: "1" }] },
+      {
+        source: "/:path*",
+        headers: [
+          { key: "tdm-reservation", value: "1" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+      // No other site may frame our pages (clickjacking on /admin, /studio, checkout). /embed/* is made to be framed.
+      {
+        source: "/((?!embed/).*)",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
+      },
       // Service worker (public/sw.js): always revalidate, so a VERSION bump reaches people quickly.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, max-age=0, must-revalidate" }] },
     ];

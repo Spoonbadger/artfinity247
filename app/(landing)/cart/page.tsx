@@ -21,6 +21,9 @@ export default function CartPage() {
   const savings = cartItems.reduce((s, ci) => s + lineSavings(ci), 0);
   const count = cartItems.reduce((n, ci) => n + ci.quantity, 0);
   const who = cartArtistNames(cartItems);
+  // "Keep looking" goes back to the artist whose piece was added last (more of what they liked), else the catalogue.
+  const lastHandle = (cartItems[cartItems.length - 1]?.product as { handle?: string } | undefined)?.handle;
+  const back = lastHandle ? `/@${lastHandle}` : "/art";
 
   const onCheckout = async () => {
     if (!cartItems.length || busy) return;
@@ -40,7 +43,7 @@ export default function CartPage() {
       {/* the cookie notice waits for the first scroll, so it doesn't cover the summary on phones */}
       <style>{`:root { --af-cookie-wait: 1; }`}</style>
       <div className="mx-auto max-w-[1040px] px-4 pb-16 pt-6 sm:px-6 md:pt-10">
-        <Link href="/art" className="mb-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink-2 no-underline hover:text-ink">
+        <Link href={back} className="mb-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink-2 no-underline hover:text-ink">
           <ArrowLeft className="h-4 w-4" aria-hidden /> Keep looking
         </Link>
         <h1 className="t-page mb-6">

@@ -207,7 +207,7 @@ export default function PrintCodes({ pieces, preset, pro, forArtist, mail, note 
       <EmptyState
         title="Nothing to print yet"
         body={forArtist ? `${forArtist.name} has no live pieces yet.` : "Upload a piece and its code is ready to print."}
-        action={forArtist ? undefined : { label: "Upload art", href: "/studio/upload" }}
+        action={forArtist ? undefined : { label: "Upload art", href: "/studio/art/new" }}
       />
     );
   }

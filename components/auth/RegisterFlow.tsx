@@ -22,6 +22,8 @@ import { checks } from "@/lib/smartFields";
 import { OFFENSIVE_HANDLE_MESSAGE, OFFENSIVE_NAME_MESSAGE, isOffensiveHandle, isOffensiveName } from "@/lib/trust/names";
 import ImageEditor, { type EditResult } from "@/components/media/ImageEditor";
 import type { StoredEdits } from "@/lib/imageEdits";
+import { breakdown, money } from "@/lib/earnings";
+import { basePrices } from "@/lib/artwork_price";
 
 const HANDLE_RE = /^[a-z0-9_.]{3,30}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -333,6 +335,8 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
   }
 
   const printable = upload?.printable || [];
+  // The smallest size this photo can print at: its starting price is the one a first buyer is most likely to pay.
+  const startSize = SIZES.find((s) => (upload?.printable || []).includes(s.key))?.key;
   const printNote = !upload?.url
     ? null
     : printable.length === 4
@@ -575,6 +579,12 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
                       })}
                     </div>
                     {printNote && <span className="text-[13.5px] text-ink-2">{printNote}</span>}
+                    {/* It publishes at the starting price: say what that is and what it pays, before they press Publish. */}
+                    {upload.url && startSize && (
+                      <span className="text-[13.5px] text-ink-2">
+                        Prints start at <b className="num font-semibold text-ink">{money(basePrices[startSize])}</b>. You earn <b className="num font-semibold text-earned">{money(breakdown(startSize).artist)}</b> on each. Change prices any time.
+                      </span>
+                    )}
                   </div>
                   <div className="grid gap-2">
                     <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-[14.5px] font-semibold">
@@ -652,8 +662,9 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
                   <p className="text-[16px] text-ink-2">
                     Scan it: it opens <b className="text-ink">{artwork.title}</b>, ready to buy.
                   </p>
-                  <Link href={`/studio/qr?art=${encodeURIComponent(artwork.slug)}`} className="btn btn-blue btn-lg">Style and print it</Link>
+                  <Link href={`/studio/print?pieces=${encodeURIComponent(artwork.slug)}`} className="btn btn-blue btn-lg">Print its code</Link>
                   <Link href={home} className="btn btn-ghost btn-lg">Go to my Studio</Link>
+                  <Link href={`/studio/qr?art=${encodeURIComponent(artwork.slug)}`} className="justify-self-start text-[14px] font-semibold text-scan underline-offset-2 hover:underline">Change its look</Link>
                   <p className="t-small">{!oauth?.emailVerified && <>Confirm your email with the link we sent to <b className="text-ink">{email.trim()}</b>. </>}We&apos;ll ask where to send money after your first sale.</p>
                 </div>
               </div>

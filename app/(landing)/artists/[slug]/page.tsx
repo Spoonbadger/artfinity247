@@ -146,6 +146,7 @@ export default async function ArtistPage({ params, searchParams }: Props) {
       <ViewBeacon artistId={artist.id} />
     <div className="bg-white pb-16 sm:pb-24" style={{ ["--accent" as string]: accent.color, ["--accent-ink" as string]: accent.ink, ["--accent-soft" as string]: accent.soft }}>
       {searchParams?.expired === "1" && <CodeNote kind="expired" name={artist.name} />}
+      {searchParams?.soon === "1" && searchParams?.expired !== "1" && <CodeNote kind="soon" name={artist.firstName} handle={artist.slug} />}
       {theme.banner.kind === "upload" ? (
         <ArtistBanner src={theme.banner.url} alt="" position={{ x: theme.banner.x, y: theme.banner.y }} />
       ) : (

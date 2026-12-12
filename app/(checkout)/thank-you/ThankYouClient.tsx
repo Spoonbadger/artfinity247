@@ -11,6 +11,7 @@ import { FREE_SPLIT, pct } from "@/lib/plans";
 import PaymentSummary from "@/components/payments/PaymentSummary";
 import { supportMailto } from "@/components/payments/money";
 import { Check } from "lucide-react";
+import PaintLoader from "@/components/browse/PaintLoader";
 
 type OrderItem = {
   id: string;
@@ -39,6 +40,8 @@ type Order = {
   shippingAddress?: string | null;
   /** Signed /order/<id>/help link, once the order has shipped. */
   helpPath?: string | null;
+  /** The buyer's email already follows every artist in the order. */
+  following?: boolean;
   items: OrderItem[];
 };
 
@@ -55,6 +58,14 @@ export default function ThankYouClient({ sessionId, collector = { signedIn: fals
   const cleared = useRef(false);
   const [order, setOrder] = useState<Order | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "missing" | "failed">("loading");
+  // One tap: the email they just paid with follows the artist, no confirm email (app/api/thank-you POST).
+  const [follow, setFollow] = useState<"idle" | "busy" | "on" | "error">("idle");
+  const followArtist = async () => {
+    if (follow === "busy" || follow === "on") return;
+    setFollow("busy");
+    const res = await fetch("/api/thank-you", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: sessionId }) }).catch(() => null);
+    setFollow(res?.ok ? "on" : "error");
+  };
 
   useEffect(() => {
     if (!sessionId) { setState("missing"); return; }
@@ -87,7 +98,7 @@ export default function ThankYouClient({ sessionId, collector = { signedIn: fals
   }, [order, cartItems, removeFromCart]);
 
   if (state === "loading") {
-    return <div className="grid min-h-[50vh] place-items-center px-4" role="status"><h1 className="t-body font-normal text-ink-2">Confirming your order…</h1></div>;
+    return <PaintLoader label="Confirming your order…" />;
   }
   if (state === "failed") {
     // The cart is only emptied once an order is paid, so it's all still there for Try again.
@@ -121,6 +132,9 @@ export default function ThankYouClient({ sessionId, collector = { signedIn: fals
   const firstImg = first?.artwork?.imageUrl || first?.imageUrl;
   const artist = first?.artwork?.artist;
   const code = orderCode(order.id);
+  const artistFirst = artist?.name?.split(" ")[0] || "the artist";
+  const following = follow === "on" || !!order.following;
+  const canFollow = !!artist?.slug && !!order.email && order.paymentStatus === "paid";
   const count = order.items.reduce((n, it) => n + (it.quantity || 1), 0);
   const subtotal = order.items.reduce((n, it) => n + (it.lineTotal || 0), 0);
   // Order.amountTotal is what Stripe charged: prints plus the sales tax it added (shipping is free).
@@ -211,9 +225,15 @@ export default function ThankYouClient({ sessionId, collector = { signedIn: fals
         </dl>
 
         <div className="flex flex-wrap gap-2">
-          {artist?.slug && <Link href={`/@${artist.slug}`} className="btn btn-blue">More by {artist.name?.split(" ")[0] || "the artist"}</Link>}
+          {canFollow && (
+            <button type="button" onClick={followArtist} disabled={follow === "busy" || following} aria-live="polite" className={following ? "btn btn-ghost" : "btn btn-blue"}>
+              {following ? `You follow ${artistFirst} ✓` : follow === "busy" ? "Following…" : `Email me new work by ${artistFirst}`}
+            </button>
+          )}
+          {artist?.slug && <Link href={`/@${artist.slug}`} className={canFollow && !following ? "btn btn-ghost" : "btn btn-blue"}>More by {artistFirst}</Link>}
           <Link href="/art" className="btn btn-ghost">Browse art</Link>
         </div>
+        {follow === "error" && <p role="alert" className="text-[14px] font-semibold text-coral">We couldn&apos;t follow just now. Try again.</p>}
         {/* Small print, one line each. The collection is a soft offer, never needed to buy (lib/collector.ts). */}
         <ul className="t-small grid gap-1.5 border-t border-line pt-4">
           {artist?.name && <li>{artist.name.split(" ")[0]} gets at least {pct(FREE_SPLIT)} of the profit.</li>}

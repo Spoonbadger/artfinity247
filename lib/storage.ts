@@ -94,6 +94,8 @@ export async function saveUpload(
   const name = crypto.randomBytes(6).toString("hex");
 
   if (!cloudinaryOn()) {
+    // Vercel's disk is read-only and thrown away after each request: say what's missing instead of a file error.
+    if (process.env.VERCEL) throw new Error("Image storage isn't set up: add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET.");
     if (!preview) throw new UnreadableImage();
     const dir = path.join(PUBLIC_UPLOADS, ...opts.folder.split("/"));
     await fs.mkdir(dir, { recursive: true });

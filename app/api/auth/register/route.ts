@@ -18,6 +18,7 @@ import { signAuthToken } from "@/lib/auth";
 import { sendVerifyEmail } from "@/lib/emailVerify";
 import { citySlugFor } from "@/lib/citySlug";
 import { prisma } from "@/lib/prisma";
+import { rateLimit } from "@/lib/rateLimit";
 import { resend } from "@/lib/resend";
 import NewArtistNotificationEmail from "@/emails/NewArtistNotificationEmail";
 import WelcomeArtistEmail from "@/emails/WelcomeArtistEmail";
@@ -50,6 +51,12 @@ const MESSAGES: Record<string, string> = {
 const err = (code: string, status: number, extra: Record<string, unknown> = {}) => NextResponse.json({ error: MESSAGES[code], code, ...extra }, { status });
 
 export async function POST(req: Request) {
+  // Every sign-up sends a welcome email and an admin email: cap it per IP so it can't be used to send mail in bulk.
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (!rateLimit(`register:${ip}`, process.env.NODE_ENV === "production" ? 10 : 300, 10 * 60_000)) {
+    return NextResponse.json({ error: "Too many tries. Wait a few minutes, then try again.", code: "rate_limited" }, { status: 429 });
+  }
+
   let body: any;
   try { body = await req.json(); } catch { return err("missing_fields", 400); }
 
