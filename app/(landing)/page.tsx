@@ -19,11 +19,13 @@ import BrushWipe from "@/components/motion/BrushWipe";
 import HowItWorks from "@/components/home/HowItWorks";
 import EarningsCalculator from "@/components/home/EarningsCalculator";
 import { getArtists, getCities, displayName, PUBLIC_ART } from "@/components/browse/data";
+import { FEATURED_OK } from "@/lib/aiUse";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: { absolute: "Artfinity · From paint to print" } };
 
-const SAFE = { ...PUBLIC_ART, sensitive: { isEmpty: true } };
+// Safe for work and made without AI: the home page is a featured spot (lib/aiUse.ts).
+const SAFE = { ...PUBLIC_ART, ...FEATURED_OK, sensitive: { isEmpty: true } };
 
 /** Most-sold approved, safe-for-work pieces for the drifting wall. */
 async function getPopular() {
@@ -48,7 +50,7 @@ async function getCityCards() {
 }
 
 export default async function Home({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> }) {
-  const [{ heroArt, perPrint, smallPerPrint, price, monthBefore }, artists, popular, cities] = await Promise.all([getHeroData(), getArtists({ take: 4, pieces: 1 }), getPopular(), getCityCards()]);
+  const [{ heroArt, perPrint, smallPerPrint, price, monthBefore }, artists, popular, cities] = await Promise.all([getHeroData(), getArtists({ take: 4, pieces: 1, featured: true }), getPopular(), getCityCards()]);
   const trust = await getTrustBySlug(artists.map((a) => a.slug));
 
   return (

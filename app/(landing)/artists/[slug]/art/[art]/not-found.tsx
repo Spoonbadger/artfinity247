@@ -4,11 +4,12 @@ import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { BrushStroke } from "@/components/af/Brush";
 import { artPath } from "@/lib/urls";
+import { FEATURED_OK } from "@/lib/aiUse";
 
 export default async function ArtNotFound() {
   const picks = await prisma.artwork
     .findMany({
-      where: { status: "APPROVED", sensitive: { isEmpty: true }, slug: { not: null } },
+      where: { status: "APPROVED", ...FEATURED_OK, sensitive: { isEmpty: true }, slug: { not: null } },
       orderBy: { createdAt: "desc" },
       take: 4,
       select: { slug: true, title: true, imageUrl: true, artist: { select: { slug: true } } },

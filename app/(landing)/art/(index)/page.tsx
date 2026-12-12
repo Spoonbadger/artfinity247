@@ -6,6 +6,7 @@ import { ArtGrid } from "@/components/browse/ArtCard";
 import PageHead, { EmptyCanvas, Pager } from "@/components/browse/PageHead";
 import { artSort, getArt, getArtists, getCities, priceBand, PRINT_SIZE_KEYS } from "@/components/browse/data";
 import { SIZE_LABEL } from "@/components/art/pricing";
+import { showAiArt } from "@/lib/aiUse.server";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Browse art", description: "Prints of original art from independent artists, made to order." };
@@ -28,10 +29,11 @@ export default async function ArtPage({ searchParams }: { searchParams: Record<s
   const size = (PRINT_SIZE_KEYS as string[]).includes(searchParams.size || "") ? searchParams.size : undefined;
   const artist = searchParams.artist?.slice(0, 60) || undefined;
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
+  const showAi = showAiArt();
 
   const started = performance.now();
   const [{ art, total, pages }, cities, artists] = await Promise.all([
-    getArt({ q, city, sort, page, size, artistSlug: artist, verified, minCents: min != null ? min * 100 : undefined, maxCents: max != null ? max * 100 + 99 : undefined }),
+    getArt({ q, city, sort, page, size, artistSlug: artist, verified, showAi, minCents: min != null ? min * 100 : undefined, maxCents: max != null ? max * 100 + 99 : undefined }),
     getCities(),
     getArtists({ pieces: 0, sort: "az" }),
   ]);
@@ -71,7 +73,7 @@ export default async function ArtPage({ searchParams }: { searchParams: Record<s
   return (
     <div className="pb-20">
       <PageHead title="Browse art">
-        <ArtSearch q={q} cities={cities.map((c) => ({ slug: c.slug, name: c.name, pieces: c.pieces }))} priceMin={min != null ? String(min) : undefined} priceMax={max != null ? String(max) : undefined} />
+        <ArtSearch q={q} cities={cities.map((c) => ({ slug: c.slug, name: c.name, pieces: c.pieces }))} priceMin={min != null ? String(min) : undefined} priceMax={max != null ? String(max) : undefined} showAi={showAi} />
       </PageHead>
 
       {chips.length > 0 && (

@@ -27,7 +27,7 @@ export default async function StudioLayout({ children }: { children: ReactNode }
     ? null
     : await prisma.scanBooking.findFirst({ where: { artistId: artist.id, status: "confirmed", priceCents: { gt: 0 } }, orderBy: { confirmedAt: "desc" }, select: { id: true, priceCents: true, scheduledFor: true } }).catch(() => null);
   return (
-    <StudioShell artist={{ name: displayName(artist), slug: artist.slug, profileImage: artist.profileImage, pro: plan.active }}>
+    <StudioShell artist={{ name: displayName(artist), slug: artist.slug, profileImage: artist.profileImage, pro: plan.active, goals: artist.goals }}>
       {artist.suspendedAt && <SuspendedBanner since={artist.suspendedAt} reason={artist.suspendedReason} />}
       {isPaymentFailing(billing) && <BillingBanner until={plan.active ? plan.proUntil : null} />}
       {scanToPay && <ScanPayBanner id={scanToPay.id} priceCents={scanToPay.priceCents ?? 0} date={scanToPay.scheduledFor} />}

@@ -4,6 +4,7 @@ import { readSocialSettings, type SocialSettings } from "@/lib/social/settings";
 import { autoQueueNewArt, materialFor, scaleScene, type PostMaterial } from "@/lib/social/content";
 import { nextSlots } from "@/lib/social/schedule";
 import { seasonFor, type PresetId, type VideoFormat } from "@/lib/social/presets";
+import { FEATURED_OK } from "@/lib/aiUse";
 
 export const QUEUE = ["draft", "approved", "posting"] as const;
 export const HISTORY = ["posted", "failed", "skipped"] as const;
@@ -71,10 +72,11 @@ const rank = (p: AdminPost) => (p.status === "posting" ? 0 : p.status === "appro
 export async function promoteOptions() {
   const today = new Date().toISOString().slice(0, 10);
   const artists = await prisma.artist.findMany({
-    where: { socialFeature: true, closedAt: null, suspendedAt: null, artworks: { some: { status: "APPROVED", slug: { not: null } } } },
+    where: { socialFeature: true, closedAt: null, suspendedAt: null, artworks: { some: { status: "APPROVED", slug: { not: null }, ...FEATURED_OK } } },
     select: {
       id: true, slug: true, artist_name: true, name: true,
-      artworks: { where: { status: "APPROVED", slug: { not: null } }, select: { id: true, title: true }, orderBy: { createdAt: "desc" }, take: 30 },
+      // Artfinity's own posts are a featured spot: pieces made without AI only (lib/aiUse.ts).
+      artworks: { where: { status: "APPROVED", slug: { not: null }, ...FEATURED_OK }, select: { id: true, title: true }, orderBy: { createdAt: "desc" }, take: 30 },
       collections: { select: { id: true, title: true, _count: { select: { items: true } } }, orderBy: { position: "asc" } },
       events: { where: { end: { gte: today } }, select: { id: true, name: true, start: true }, orderBy: { start: "asc" }, take: 10 },
     },

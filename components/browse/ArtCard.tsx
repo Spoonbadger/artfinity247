@@ -8,6 +8,7 @@ import type { CardArt } from "./data";
 import { InlineBadges } from "@/components/artist/TrustBlock";
 import { getTrustBySlug, type Trust } from "@/lib/artistTrust";
 import EditionBadge from "@/components/art/EditionBadge";
+import AiBadge, { AI_CORNER } from "@/components/art/AiBadge";
 import { editionsFor } from "@/lib/editions";
 import type { Edition } from "@/lib/editionFormat";
 import WishlistHeart from "@/components/collector/WishlistHeart";
@@ -55,11 +56,13 @@ export default function ArtCard({ art, className, priority = false, showPrice = 
         <Link href={artPath(art.artist.slug, art.slug)} className="relative block overflow-hidden rounded-md bg-wall" aria-label={`${art.title} by ${art.artist.name}`}>
           <NaturalArt src={art.imageUrl} alt={art.title} sensitive={art.sensitive} priority={priority} />
           <EditionBadge edition={edition} compact className="absolute left-2 top-2" />
+          <AiBadge aiUse={art.aiUse} compact className={AI_CORNER} />
         </Link>
       ) : (
         <Link href={artPath(art.artist.slug, art.slug)} className="relative block aspect-[4/5] overflow-hidden rounded-md bg-wall" aria-label={`${art.title} by ${art.artist.name}`}>
           <HungArt src={art.imageUrl} alt={art.title} sensitive={art.sensitive} priority={priority} />
           <EditionBadge edition={edition} compact className="absolute left-2 top-2" />
+          <AiBadge aiUse={art.aiUse} compact className={AI_CORNER} />
         </Link>
       )}
       <WishlistHeart artworkId={art.id} title={art.title} className="absolute right-2 top-2" />

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { breakdown, type SizeKey } from "@/lib/earnings";
 import { displayName, PUBLIC_ART } from "@/components/browse/data";
 import type { HeroArt } from "./HeroWall";
+import { FEATURED_OK } from "@/lib/aiUse";
 
 const select = {
   artistId: true, slug: true, title: true, imageUrl: true, sensitive: true,
@@ -11,7 +12,8 @@ const select = {
 } as const;
 
 async function getHeroArt() {
-  const live = { ...PUBLIC_ART, status: "APPROVED" as const, sensitive: { isEmpty: true } };
+  // Featured: safe for work and made without AI (lib/aiUse.ts).
+  const live = { ...PUBLIC_ART, ...FEATURED_OK, status: "APPROVED" as const, sensitive: { isEmpty: true } };
   // A different live, safe-for-work piece on each visit. Picked on the server, so the first paint already has it
   // (no swap, no layout shift) and it costs one count plus one indexed row.
   const n = await prisma.artwork.count({ where: live });
@@ -20,7 +22,7 @@ async function getHeroArt() {
   return (
     random ??
     (await prisma.artwork.findFirst({ where: live, orderBy: [{ OrderItem: { _count: "desc" } }, { createdAt: "asc" }], select })) ??
-    (await prisma.artwork.findFirst({ where: PUBLIC_ART, orderBy: { createdAt: "desc" }, select }))
+    (await prisma.artwork.findFirst({ where: { ...PUBLIC_ART, ...FEATURED_OK }, orderBy: { createdAt: "desc" }, select }))
   );
 }
 

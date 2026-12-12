@@ -12,6 +12,7 @@ import SearchTypeahead from "@/components/forms/SearchTypeahead";
 import { ART_SORTS, ARTIST_SORTS, PRINT_SIZE_KEYS } from "@/components/browse/sortOptions";
 import { SIZE_LABEL, sizeInches } from "@/components/art/pricing";
 import { cn } from "@/lib/utils";
+import AiArtToggle, { setAiArtCookie } from "@/components/browse/AiArtToggle";
 
 type City = { slug: string; name: string; pieces: number };
 type Opt = { value: string; label: string; count?: number };
@@ -23,7 +24,7 @@ const KIND = {
 } as const;
 const PLACES_SHOWN = 6; // the rest are a few letters away in the search box
 
-export default function ArtSearch({ kind = "art", q, cities, priceMin, priceMax }: { kind?: keyof typeof KIND; q?: string; cities: City[]; priceMin?: string; priceMax?: string }) {
+export default function ArtSearch({ kind = "art", q, cities, priceMin, priceMax, showAi = false }: { kind?: keyof typeof KIND; q?: string; cities: City[]; priceMin?: string; priceMax?: string; /** "Show AI art" is on (art only; a session cookie). */ showAi?: boolean }) {
   const K = KIND[kind];
   const router = useRouter();
   const pathname = usePathname();
@@ -37,7 +38,8 @@ export default function ArtSearch({ kind = "art", q, cities, priceMin, priceMax 
   const get = (k: string) => params.get(k) ?? "";
   const sort = K.sorts.some((s) => s.value === get("sort")) ? get("sort") : K.fallback;
   const priced = !!(priceMin || priceMax);
-  const active = K.filters.filter((k) => get(k)).length + (priced ? 1 : 0);
+  const aiOn = kind === "art" && showAi;
+  const active = K.filters.filter((k) => get(k)).length + (priced ? 1 : 0) + (aiOn ? 1 : 0);
   const typing = text.trim().length >= 2 && text.trim() !== (q ?? "");
 
   const urlWith = (changes: Record<string, string>) => {
@@ -151,6 +153,7 @@ export default function ArtSearch({ kind = "art", q, cities, priceMin, priceMax 
               <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", get("verified") ? "left-[22px]" : "left-0.5")} />
             </span>
           </button>
+          {kind === "art" && <AiArtToggle on={aiOn} />}
           {cities.length > 1 && (
             <div className="grid gap-2">
               <Group label="Neighborhood" value={city} onPick={(v) => set({ city: v })} options={[{ value: "", label: "Everywhere" }, ...places.map((c) => ({ value: c.slug, label: c.name, count: c.pieces }))]} />
@@ -159,7 +162,7 @@ export default function ArtSearch({ kind = "art", q, cities, priceMin, priceMax 
           )}
           <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
             {active > 0 || sort !== K.fallback ? (
-              <button type="button" onClick={() => set({ city: "", price: "", min: "", max: "", size: "", artist: "", verified: "", sort: "" })} className="inline-flex min-h-[40px] items-center gap-1 text-[14px] font-bold text-ink underline-offset-2 hover:underline">
+              <button type="button" onClick={() => { set({ city: "", price: "", min: "", max: "", size: "", artist: "", verified: "", sort: "" }); if (aiOn) { setAiArtCookie(false); startTransition(() => router.refresh()); } }} className="inline-flex min-h-[40px] items-center gap-1 text-[14px] font-bold text-ink underline-offset-2 hover:underline">
                 <X className="h-4 w-4" aria-hidden="true" /> Clear all
               </button>
             ) : <span />}

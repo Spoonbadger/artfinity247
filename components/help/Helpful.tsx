@@ -3,6 +3,7 @@
 // "Was this helpful?" One vote per article per browser (remembered in localStorage), sent to /api/help/feedback.
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ThumbsDown, ThumbsUp } from "lucide-react";
 
 type Vote = "up" | "down";
 const key = (slug: string) => `af_help_vote:${slug}`;
@@ -39,10 +40,10 @@ export default function Helpful({ slug }: { slug: string }) {
           <b className="text-[16px]">Was this helpful?</b>
           <div className="flex gap-2">
             <button type="button" onClick={() => send("up")} className="btn btn-ghost btn-sm min-h-[44px] px-4" aria-label="Yes, this was helpful">
-              <span aria-hidden="true">👍</span> Yes
+              <ThumbsUp className="h-4 w-4" aria-hidden="true" /> Yes
             </button>
             <button type="button" onClick={() => send("down")} className="btn btn-ghost btn-sm min-h-[44px] px-4" aria-label="No, this wasn't helpful">
-              <span aria-hidden="true">👎</span> No
+              <ThumbsDown className="h-4 w-4" aria-hidden="true" /> No
             </button>
           </div>
         </>

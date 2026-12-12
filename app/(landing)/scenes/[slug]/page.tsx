@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import ArtFilters from "@/components/browse/ArtFilters";
+import { showAiArt } from "@/lib/aiUse.server";
 import { ArtGrid } from "@/components/browse/ArtCard";
 import { Avatar } from "@/components/browse/ArtistCard";
 import PageHead, { EmptyCanvas, Pager } from "@/components/browse/PageHead";
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const name = place?.city ? placeName(place) : humanize(slug);
   const title = `Art from ${name}`;
   const description = `Prints by independent artists in ${name}.`;
-  const { art } = await getArt({ city: decodeURIComponent(params.slug), perPage: 6 }).catch(() => ({ art: [] as Awaited<ReturnType<typeof getArt>>["art"] }));
+  const { art } = await getArt({ city: decodeURIComponent(params.slug), perPage: 6, featured: true }).catch(() => ({ art: [] as Awaited<ReturnType<typeof getArt>>["art"] }));
   const image = previewImage(...art.map((a) => ({ url: a.imageUrl, alt: `${a.title}, by ${a.artist.name}`, sensitive: a.sensitive })));
   return { title, description, ...sharePreview({ title, description, url: `/scenes/${params.slug}`, image }) };
 }
@@ -31,10 +32,11 @@ export default async function ScenePage({ params, searchParams }: { params: { sl
   const q = (searchParams.q || "").trim().slice(0, 80) || undefined;
   const sort = artSort(searchParams.sort);
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
+  const showAi = showAiArt();
 
   const [cities, { art, total, pages }, artists] = await Promise.all([
     getCities(),
-    getArt({ city: slug, q, sort, page }),
+    getArt({ city: slug, q, sort, page, showAi }),
     getArtists({ city: slug, pieces: 0 }),
   ]);
   const city = cities.find((c) => c.slug === slug);
@@ -60,7 +62,7 @@ export default async function ScenePage({ params, searchParams }: { params: { sl
         sub={<><span className="num">{city?.pieces ?? total}</span> pieces by <span className="num">{artists.length}</span> local {artists.length === 1 ? "artist" : "artists"}{city && city.label !== name ? <>, in {city.label}</> : null}.</>}
         stroke="var(--af-scan)"
       >
-        <ArtFilters action={`/scenes/${slug}`} q={q} placeholder={`Search ${name}`} storageKey="browse.neighborhood" />
+        <ArtFilters action={`/scenes/${slug}`} q={q} placeholder={`Search ${name}`} storageKey="browse.neighborhood" showAi={showAi} />
       </PageHead>
 
       {artists.length > 0 && (

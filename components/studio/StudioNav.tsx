@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react";
-import { ChevronDown, Coins, LayoutTemplate, Palette, QrCode, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ChevronDown, Coins, LayoutGrid, LayoutTemplate, Palette, QrCode, UserRound, Users, type LucideIcon } from "lucide-react";
 import { BrushStroke } from "@/components/af/Brush";
 import { cn } from "@/lib/utils";
 import { PAINTING_SCANS } from "@/lib/features";
+import { parseGoals, toolsFor } from "@/lib/studioGoals";
 
 export type StudioNavItem = { href: string; label: string; dab: string };
 export type StudioSection = { id: string; label: string; dab: string; icon: LucideIcon; items: StudioNavItem[] };
@@ -250,17 +251,76 @@ function Folder({ section, path, open, onToggle, onHoverOpen, size, animate, onN
   );
 }
 
-/** Home on top, then the folders. Shared by the desktop sidebar and the phone menu. */
-/** `badges`: a count beside a link, by href (e.g. cards waiting in the print queue). */
-export default function StudioNav({ path, size = "md", onNavigate, className, badges }: { path: string; size?: "md" | "lg"; onNavigate?: () => void; className?: string; badges?: Record<string, number> }) {
+/** The "Your tools" links for an artist's welcome answer, in sidebar order. Empty when they skipped or haven't answered. */
+export function yourTools(goals?: string[] | null): StudioNavItem[] {
+  const hrefs = new Set(toolsFor(parseGoals(goals)));
+  return STUDIO_NAV.filter((n) => hrefs.has(n.href));
+}
+
+const ALL_KEY = "af.studio.all";
+
+/**
+ * Home on top, then the folders. Shared by the desktop sidebar and the phone menu.
+ * With a welcome answer (`goals`): Home, "Your tools" (5 to 8 links), then every folder under one collapsed "All tools".
+ * `badges`: a count beside a link, by href (e.g. cards waiting in the print queue).
+ */
+export default function StudioNav({ path, size = "md", onNavigate, className, badges, goals }: { path: string; size?: "md" | "lg"; onNavigate?: () => void; className?: string; badges?: Record<string, number>; goals?: string[] | null }) {
   const { open, toggle, hoverOpen, animate } = useFolders(path);
+  const mine = yourTools(goals);
+  // On a page that isn't in Your tools, All tools opens so the current page shows. Otherwise the last choice comes back.
+  const offList = !!sectionFor(path) && !mine.some((n) => isActive(path, n.href));
+  const [allOpen, setAllOpen] = useState(offList);
+  useEffect(() => {
+    if (offList) setAllOpen(true);
+    else { try { setAllOpen(window.localStorage.getItem(ALL_KEY) === "1"); } catch { /* private mode */ } }
+  }, [offList]);
+  const allId = useId();
+
+  const folders = STUDIO_SECTIONS.map((s) => (
+    <Folder key={s.id} section={s} path={path} open={!!open[s.id]} onToggle={() => toggle(s.id)} onHoverOpen={() => hoverOpen(s.id)} size={size} animate={animate} onNavigate={onNavigate} badges={badges} />
+  ));
+
+  if (!mine.length) {
+    return (
+      <nav aria-label="Studio" className={cn("grid content-start gap-1", className)}>
+        <NavItem {...STUDIO_HOME} size={size} active={isActive(path, STUDIO_HOME.href)} onNavigate={onNavigate} />
+        <span aria-hidden="true" className="mx-3 my-1.5 border-t border-dashed border-line" />
+        {folders}
+      </nav>
+    );
+  }
+
   return (
     <nav aria-label="Studio" className={cn("grid content-start gap-1", className)}>
       <NavItem {...STUDIO_HOME} size={size} active={isActive(path, STUDIO_HOME.href)} onNavigate={onNavigate} />
       <span aria-hidden="true" className="mx-3 my-1.5 border-t border-dashed border-line" />
-      {STUDIO_SECTIONS.map((s) => (
-        <Folder key={s.id} section={s} path={path} open={!!open[s.id]} onToggle={() => toggle(s.id)} onHoverOpen={() => hoverOpen(s.id)} size={size} animate={animate} onNavigate={onNavigate} badges={badges} />
+      <div className="flex items-baseline justify-between px-3 pb-0.5">
+        <h2 className="eyebrow">Your tools</h2>
+        <Link href="/studio?setup=1" onClick={onNavigate} className="t-small -my-2 inline-flex min-h-[32px] items-center font-semibold hover:text-ink">Change</Link>
+      </div>
+      {mine.map((n) => (
+        <NavItem key={n.href} {...n} size={size} active={isActive(path, n.href)} onNavigate={onNavigate} badge={badges?.[n.href]} />
       ))}
+      <span aria-hidden="true" className="mx-3 my-1.5 border-t border-dashed border-line" />
+      <button
+        type="button"
+        onClick={() => setAllOpen((o) => { const next = !o; try { window.localStorage.setItem(ALL_KEY, next ? "1" : "0"); } catch { /* private mode */ } return next; })}
+        aria-expanded={allOpen}
+        aria-controls={allId}
+        className={cn(
+          "group flex w-full items-center gap-2.5 rounded-md px-2 text-left font-display font-extrabold tracking-[-0.01em] text-ink hover:bg-white/70",
+          size === "lg" ? "min-h-[52px] text-[17px]" : "min-h-[40px] text-[15px]"
+        )}
+      >
+        <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center" style={{ borderRadius: "52% 44% 58% 40%", background: "rgb(var(--af-ink-rgb) / 0.06)" }}>
+          <LayoutGrid className="h-[15px] w-[15px]" strokeWidth={2.25} />
+        </span>
+        <span className="flex-1">All tools</span>
+        <ChevronDown aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-ink-2 transition-transform duration-200 motion-reduce:transition-none group-hover:text-ink", allOpen && "rotate-180")} />
+      </button>
+      <div id={allId} hidden={!allOpen} className="grid gap-1 pl-2">
+        {folders}
+      </div>
     </nav>
   );
 }

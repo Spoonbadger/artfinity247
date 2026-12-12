@@ -35,7 +35,7 @@ export async function requireArtist(nextPath?: string) {
     select: {
       id: true, slug: true, name: true, first_name: true, artist_name: true, city: true,
       profileImage: true, bio: true, email: true, role: true, closedAt: true, suspendedAt: true, suspendedReason: true,
-      emailVerifiedAt: true,
+      emailVerifiedAt: true, goals: true, onboardedAt: true,
     },
   });
   if (!artist) redirect(`/login?next=${encodeURIComponent(next)}`);

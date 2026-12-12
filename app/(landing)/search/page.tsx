@@ -7,6 +7,8 @@ import PageHead, { EmptyCanvas, Pager } from "@/components/browse/PageHead";
 import { ART_SORTS, artSort, getArt, getArtists, getCities } from "@/components/browse/data";
 import { UrlSort } from "@/components/browse/UrlSort";
 import SearchTypeahead from "@/components/forms/SearchTypeahead";
+import AiArtToggle from "@/components/browse/AiArtToggle";
+import { showAiArt } from "@/lib/aiUse.server";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Search" };
@@ -15,10 +17,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Recor
   const q = (searchParams.q || "").trim().slice(0, 80);
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
   const sort = artSort(searchParams.sort);
+  const showAi = showAiArt();
   const [{ art, total, pages }, artists, cities] = q
-    ? await Promise.all([getArt({ q, page, sort }), page === 1 ? getArtists({ q, pieces: 0, take: 12 }) : Promise.resolve([]), getCities()])
+    ? await Promise.all([getArt({ q, page, sort, showAi }), page === 1 ? getArtists({ q, pieces: 0, take: 12 }) : Promise.resolve([]), getCities()])
     : [{ art: [], total: 0, pages: 1 }, [], await getCities()];
-  const popular = q ? [] : (await getArt({ perPage: 8 })).art;
+  const popular = q ? [] : (await getArt({ perPage: 8, showAi })).art;
   const matchCities = q ? cities.filter((c) => c.name.toLowerCase().includes(q.toLowerCase())) : [];
 
   return (
@@ -72,7 +75,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Recor
               <>
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                   <h2 className="t-section">Art</h2>
-                  {total > 1 && <UrlSort storageKey="search.art" options={ART_SORTS} fallback="newest" />}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <AiArtToggle on={showAi} variant="inline" />
+                    {total > 1 && <UrlSort storageKey="search.art" options={ART_SORTS} fallback="newest" />}
+                  </div>
                 </div>
                 <ArtGrid art={art} />
                 <Pager page={page} pages={pages} href={(p) => `/search?q=${encodeURIComponent(q)}${sort !== "newest" ? `&sort=${sort}` : ""}${p > 1 ? `&page=${p}` : ""}`} />
@@ -80,6 +86,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Recor
             ) : (
               <EmptyCanvas title="Nothing matches that">
                 <p className="t-muted">Try fewer words, or browse everything.</p>
+                {!showAi && <AiArtToggle on={false} variant="inline" />}
                 <Link href="/art" className="btn btn-ghost">Browse all art</Link>
               </EmptyCanvas>
             )}

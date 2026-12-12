@@ -13,6 +13,7 @@ import { getArtistSplit } from "@/lib/revenue";
 import { PRO } from "@/lib/plans";
 import { HELP_DAYS_AFTER_DELIVERY } from "@/lib/reprintFormat";
 import { COMPANY, STORY, TEAM } from "@/lib/about";
+import { FEATURED_OK } from "@/lib/aiUse";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -46,7 +47,7 @@ async function getStats() {
 export default async function AboutPage() {
   const [art, stats] = await Promise.all([
     prisma.artwork.findMany({
-      where: { ...PUBLIC_ART, status: "APPROVED", sensitive: { isEmpty: true } },
+      where: { ...PUBLIC_ART, ...FEATURED_OK, status: "APPROVED", sensitive: { isEmpty: true } },
       orderBy: { createdAt: "desc" },
       take: 24,
       select: { slug: true, title: true, imageUrl: true, artistId: true, markupSmall: true, artist: { select: { slug: true, name: true, artist_name: true } } },

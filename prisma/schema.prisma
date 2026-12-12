@@ -207,6 +207,11 @@ model Artist {
   suspendedReason    String?
   // "Let Artfinity feature my work on its social accounts" (Share kit). The social queue skips artists who turn it off.
   socialFeature      Boolean   @default(true)
+  // What the artist said they want to do here (Studio welcome, lib/studioGoals.ts): sell | codes | grow | page.
+  // Picks the "Your tools" list at the top of the Studio sidebar. Empty: the full sidebar.
+  goals              String[]  @default([])
+  // When they answered or skipped the Studio welcome. Null shows the question on their next visit to Studio home.
+  onboardedAt        DateTime?
   events             StudioEvent[]
   reviews            Review[]
   followers          Follower[]
@@ -254,7 +259,17 @@ model Artwork {
   // Photo edits (lib/imageEdits.ts): crop, rotation, straighten and perspective corners applied on the server to the
   // untouched original at `source` (its preview URL; that upload is kept so "Reset edits" can go back). null = unedited.
   imageEdits      Json?
+  // AI use, as the artist answered it on upload (lib/aiUse.ts). Older pieces count as NONE.
+  // ASSISTED and GENERATED get a badge, never appear in featured spots, and GENERATED is hidden from browse
+  // and search unless the visitor turns on "Show AI art".
+  aiUse           AiUse         @default(NONE)
   @@index([imageHash])
+}
+
+enum AiUse {
+  NONE
+  ASSISTED
+  GENERATED
 }
 
 enum ArtworkStatus {

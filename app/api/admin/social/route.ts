@@ -8,6 +8,7 @@ import { readSocialSettings } from "@/lib/social/settings";
 import { captionFor, materialFor, nextPosition, presetForPost } from "@/lib/social/content";
 import { isFormat, isPreset, presetOf } from "@/lib/social/presets";
 import { bad, json } from "./_lib";
+import { FEATURED_OK } from "@/lib/aiUse";
 
 export const dynamic = "force-dynamic";
 
@@ -27,23 +28,25 @@ export async function POST(req: NextRequest) {
   let artworkIds: string[] = [];
   let collectionId: string | null = null, eventId: string | null = null;
   if (kind === "artwork") {
-    const a = await prisma.artwork.findFirst({ where: { id: String(b.artworkId ?? ""), artistId, status: "APPROVED", slug: { not: null } }, select: { id: true } });
+    const a = await prisma.artwork.findFirst({ where: { id: String(b.artworkId ?? ""), artistId, status: "APPROVED", slug: { not: null } }, select: { id: true, aiUse: true } });
     if (!a) return bad("That piece isn't approved or was removed. Pick another.", "art_not_found", 404);
+    // Our own social posts are a featured spot: no AI art (lib/aiUse.ts).
+    if (a.aiUse !== FEATURED_OK.aiUse) return bad("That piece was made with AI. Featured spots only take work made without it.", "ai_art");
     artworkIds = [a.id];
   } else if (kind === "collection") {
-    const c = await prisma.collection.findFirst({ where: { id: String(b.collectionId ?? ""), artistId }, select: { id: true, items: { select: { artwork: { select: { id: true, status: true, slug: true } } }, orderBy: { position: "asc" } } } });
+    const c = await prisma.collection.findFirst({ where: { id: String(b.collectionId ?? ""), artistId }, select: { id: true, items: { select: { artwork: { select: { id: true, status: true, slug: true, aiUse: true } } }, orderBy: { position: "asc" } } } });
     if (!c) return bad("That collection was removed. Pick another.", "collection_not_found", 404);
     collectionId = c.id;
-    artworkIds = c.items.map((i) => i.artwork).filter((a) => a.status === "APPROVED" && a.slug).map((a) => a.id).slice(0, 8);
-    if (!artworkIds.length) return bad("That collection has no approved pieces yet.", "no_approved_art");
+    artworkIds = c.items.map((i) => i.artwork).filter((a) => a.status === "APPROVED" && a.slug && a.aiUse === FEATURED_OK.aiUse).map((a) => a.id).slice(0, 8);
+    if (!artworkIds.length) return bad("That collection has no approved pieces made without AI.", "no_approved_art");
   } else {
     if (kind === "event") {
       const e = await prisma.studioEvent.findFirst({ where: { id: String(b.eventId ?? ""), artistId }, select: { id: true } });
       if (!e) return bad("That event was removed. Pick another.", "event_not_found", 404);
       eventId = e.id;
     }
-    const arts = await prisma.artwork.findMany({ where: { artistId, status: "APPROVED", slug: { not: null } }, select: { id: true }, orderBy: { createdAt: "desc" }, take: kind === "artist" ? 6 : 1 });
-    if (!arts.length) return bad("This artist has no approved pieces yet.", "no_approved_art");
+    const arts = await prisma.artwork.findMany({ where: { artistId, status: "APPROVED", slug: { not: null }, ...FEATURED_OK }, select: { id: true }, orderBy: { createdAt: "desc" }, take: kind === "artist" ? 6 : 1 });
+    if (!arts.length) return bad("This artist has no approved pieces made without AI.", "no_approved_art");
     artworkIds = arts.map((a) => a.id);
   }
 
