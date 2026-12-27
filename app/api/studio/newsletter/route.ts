@@ -5,7 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { activeUserGuard } from "@/lib/auth";
 import { UNVERIFIED_MESSAGE } from "@/lib/emailVerify";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { activeFollowerCount } from "@/lib/followers";
 import { MAX_ARTWORKS, MAX_BODY, MAX_SUBJECT } from "@/lib/newsletter";
 import { nextSendAt, sendNewsletter, sendTestNewsletter, SendTooSoonError } from "@/lib/newsletter.server";
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
   if (action !== "save" && (!subject || !body)) return NextResponse.json({ error: "Add a subject and a few words first.", code: "missing_content" }, { status: 400 });
 
   if (action === "test") {
-    if (!rateLimit(`nl-test:${artist.id}`, 10, 60 * 60_000)) return NextResponse.json({ error: "That's a lot of tests. Try again in an hour.", code: "rate_limited" }, { status: 429 });
+    if (!(await rateLimitAsync(`nl-test:${artist.id}`, 10, 60 * 60_000))) return NextResponse.json({ error: "That's a lot of tests. Try again in an hour.", code: "rate_limited" }, { status: 429 });
     try {
       await sendTestNewsletter(artist, { subject, body, artworkIds });
     } catch (err) {

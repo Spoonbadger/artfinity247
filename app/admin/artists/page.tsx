@@ -15,7 +15,8 @@ export const metadata: Metadata = { title: "Artists" };
 
 const PAGE = 500;
 
-export default async function AdminArtistsPage({ searchParams }: { searchParams: ArtistFilters & { page?: string } }) {
+export default async function AdminArtistsPage(props: { searchParams: Promise<ArtistFilters & { page?: string }> }) {
+  const searchParams = await props.searchParams;
   const admin = await adminRoleOrRedirect("/admin/artists");
   const f: ArtistFilters = Object.fromEntries(ARTIST_FILTER_KEYS.map((k) => [k, searchParams[k]]));
   const rows = await listArtists(f);

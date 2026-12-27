@@ -47,7 +47,7 @@ function Card({ r }: { r: AdminReprint }) {
 
   const act = async (action: "approve" | "refund" | "decline") => {
     if (action === "decline" && !note.trim()) { setNoteOpen(true); failed("Add a short note for the buyer first.", { description: "Declining needs a reason." }); return; }
-    if (action === "refund" && !confirm("Marks this refunded and emails the buyer. It doesn't move money: refund them in Stripe yourself.")) return;
+    if (action === "refund" && !confirm("Emails the buyer that their refund is on its way. Refund them in Stripe and mark it refunded on the order page first.")) return;
     setBusy(action);
     try {
       const res = await fetch(`/api/admin/reprints/${r.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, note }) });
@@ -56,7 +56,7 @@ function Card({ r }: { r: AdminReprint }) {
       saved(action === "approve" ? "Reprint order created" : action === "refund" ? "Marked refunded" : "Declined", action === "approve" ? { next: { label: "See orders", href: "/admin/orders?month=all&filter=print" } } : undefined);
       router.refresh();
     } catch (e: any) {
-      failed(e?.message || "Couldn't save.", { retry: () => act(action) });
+      failed(e?.message || "Couldn't save.", action === "refund" ? { fix: { label: "Open order", href: `/admin/orders/${r.order.id}` } } : { retry: () => act(action) });
       setBusy(null);
     }
   };

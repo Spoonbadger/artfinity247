@@ -3,6 +3,7 @@
 // artist "your artwork sold", and the buyer receipt. Safe to call repeatedly
 // (Stripe retries webhooks): each email kind is claimed atomically through its
 // timestamp on Order, so a retry or a concurrent delivery never resends it.
+import { ADMIN_TO } from "@/lib/adminNotify";
 import { prisma } from "@/lib/prisma"
 import { resend } from "@/lib/resend"
 import { sendReceiptEmail } from "@/lib/email"
@@ -14,7 +15,6 @@ import { connectStatus } from "@/lib/stripeConnect"
 import { toSize } from "@/lib/shortlinks"
 
 const FROM = "Artfinity <notifications@theartfinity.com>"
-const ADMIN_TO = "craig@theartfinity.com"
 
 // Resend allows 2 requests/second; 600 ms between sends stays under it.
 const SEND_GAP_MS = 600

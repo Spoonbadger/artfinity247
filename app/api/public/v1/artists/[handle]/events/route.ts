@@ -10,9 +10,10 @@ const MAX_EVENTS = 20;
 /** Event days are calendar days in New York, like the artist page. */
 const today = (now = new Date()) => now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
-type Ctx = { params: { handle: string } };
+type Ctx = { params: Promise<{ handle: string }> };
 
-export const GET = handler<Ctx>(async (_req, { params }) => {
+export const GET = handler<Ctx>(async (_req, props) => {
+  const params = await props.params;
   const handle = cleanHandle(params.handle);
   if (!handle) return notFound("Artist");
   const artist = await prisma.artist.findFirst({ where: { slug: handle, ...OPEN_ARTIST }, select: { id: true } });

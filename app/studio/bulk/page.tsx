@@ -6,7 +6,7 @@ import HelpLink from "@/components/help/HelpLink";
 import BulkOrder, { type BulkArt, type PastBulk } from "@/components/bulk/BulkOrder";
 import { editionsFor } from "@/lib/editions";
 import { editionLabel } from "@/lib/editionFormat";
-import { BULK_SIZES, BULK_SIZE_KEY, BULK_TIERS } from "@/lib/bulk";
+import { BULK_SIZES, BULK_SIZE_KEY, BULK_TIERS_ON } from "@/lib/bulk";
 import { sizeAllowed } from "@/lib/printSizes";
 import { requireArtist, displayName } from "../_lib/data";
 import { TAX_ENABLED } from "@/lib/tax";
@@ -15,7 +15,10 @@ import PaymentReturn from "@/components/payments/PaymentReturn";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Bulk prints" };
 
-export default async function BulkPage({ searchParams }: { searchParams: { placed?: string; session_id?: string; canceled?: string } }) {
+export default async function BulkPage(
+  props: { searchParams: Promise<{ placed?: string; session_id?: string; canceled?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/bulk");
 
   const [rows, orders] = await Promise.all([
@@ -60,7 +63,7 @@ export default async function BulkPage({ searchParams }: { searchParams: { place
   const placedOrder = placedId ? past.find((p) => p.id === placedId) : undefined;
   // Back from Stripe: paid but the webhook hasn't recorded it yet, or backed out without paying.
   const returned = searchParams.canceled ? "canceled" as const : searchParams.session_id && !placedId ? "confirming" as const : null;
-  const firstTier = [...BULK_TIERS].sort((a, b) => a.min - b.min)[0];
+  const firstTier = [...BULK_TIERS_ON].sort((a, b) => a.min - b.min)[0];
   const tax = !process.env.STRIPE_SECRET_KEY ? "test" as const : TAX_ENABLED ? "added" as const : "none" as const;
 
   return (

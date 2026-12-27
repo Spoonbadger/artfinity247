@@ -72,6 +72,17 @@ export function parseReprintBody(raw: string): ReprintBody | null {
   }
 }
 
+/**
+ * "Refund instead" only closes the request and emails the buyer. The refund itself is made in Stripe and recorded on
+ * the order page (lib/refunds.ts), so that has to come first. Returns what's missing, or null when it's all recorded.
+ */
+export function refundBlocker(order: { kind: string; paymentStatus: string }, lines: { id: string; title: string | null }[], refunded: { has(id: string): boolean }): string | null {
+  if (order.kind === "bulk" || order.paymentStatus !== "paid") return "Refunds on bulk and reprint orders aren't recorded here. Refund the buyer in Stripe, then decline this with a note saying so.";
+  const left = lines.filter((l) => !refunded.has(l.id));
+  if (!left.length) return null;
+  return `No refund recorded yet for ${left.map((l) => l.title || "this print").join(", ")}. Refund the buyer in Stripe, use “Mark refunded” on the order page, then come back here.`;
+}
+
 const DAY = 86400000;
 
 /** When the buyer can no longer ask through the link (see TRANSIT_DAYS / NO_TRACKING_DAYS). */

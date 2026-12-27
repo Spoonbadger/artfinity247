@@ -39,7 +39,7 @@ export default function SplitBar({ markupCents = 0 }: { markupCents?: number }) 
   ];
 
   return (
-    <figure ref={ref} className="af-card grid gap-5 p-5 shadow-[8px_8px_0_var(--af-ink)] sm:p-7">
+    <figure ref={ref} className="af-card grid gap-5 p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-1.5" role="group" aria-label="Print size">
           {SIZES.map((s) => (
@@ -61,7 +61,7 @@ export default function SplitBar({ markupCents = 0 }: { markupCents?: number }) 
       <dl className="num grid grid-cols-2 gap-x-4 gap-y-3 text-[14px]" aria-hidden="true">
         {seg.map((s) => (
           <div key={s.label} className="grid gap-0.5">
-            <dt className="flex items-center gap-2 text-ink-2"><span className="paint-dab h-3 w-3" style={{ ["--dab" as string]: s.color }} />{s.label}</dt>
+            <dt className="flex items-center gap-2 text-ink-2"><span className="h-2.5 w-2.5 shrink-0" style={{ background: s.color }} />{s.label}</dt>
             <dd className={s.label.startsWith("You") ? "font-display text-[26px] font-extrabold text-earned [font-variation-settings:'wdth'_80]" : "font-semibold"}><Money cents={s.value} /></dd>
           </div>
         ))}

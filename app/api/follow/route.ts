@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getUserFromCookie } from "@/lib/auth";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { emailSchema, requestFollow } from "@/lib/followers";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ const Body = z.object({
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!rateLimit(`follow:${ip}`, 10, 10 * 60_000)) {
+  if (!(await rateLimitAsync(`follow:${ip}`, 10, 10 * 60_000))) {
     return NextResponse.json({ error: "Too many tries. Give it a few minutes." }, { status: 429 });
   }
 
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   const { handle, email, source } = parsed.data;
 
   // Same address + artist: at most 3 confirm emails an hour.
-  if (!rateLimit(`follow-mail:${handle.toLowerCase()}:${email}`, 3, 60 * 60_000)) {
+  if (!(await rateLimitAsync(`follow-mail:${handle.toLowerCase()}:${email}`, 3, 60 * 60_000))) {
     return NextResponse.json({ state: "pending" });
   }
 

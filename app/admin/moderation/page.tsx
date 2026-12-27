@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { PageHead } from "../_components/ui";
 import ModerationList, { type ModArtwork } from "../_components/ModerationList";
 import { duplicateOfId, hamming } from "@/lib/imageHash";
+import { NOT_DELETED } from "@/lib/artworkDelete";
 import { autoChecksFor } from "@/lib/moderation";
 import { autoDecisionsFor, openSpotChecks } from "@/lib/trust/artwork.server";
 
@@ -22,7 +23,8 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-export default async function ModerationPage({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function ModerationPage(props: { searchParams: Promise<{ tab?: string }> }) {
+  const searchParams = await props.searchParams;
   await adminOrRedirect("/admin/moderation");
   const tab: TabId = (TABS.find((t) => t.id === searchParams.tab)?.id ?? "queue") as TabId;
 
@@ -30,7 +32,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: {
   const [queue, sensitive, rejected, live] = await Promise.all([
     prisma.artwork.count({ where: { OR: [{ status: "PENDING" }, { status: "APPROVED", flaggedReason: { not: null } }] } }),
     prisma.artwork.count({ where: { NOT: { sensitive: { isEmpty: true } } } }),
-    prisma.artwork.count({ where: { status: "REJECTED" } }),
+    prisma.artwork.count({ where: { status: "REJECTED", ...NOT_DELETED } }),
     prisma.artwork.count({ where: { status: "APPROVED" } }),
   ]);
   const counts: Record<TabId, number> = { queue, spot: spotIds.length, sensitive, rejected, live };
@@ -39,7 +41,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: {
     tab === "queue" ? { OR: [{ status: "PENDING" as const }, { status: "APPROVED" as const, flaggedReason: { not: null } }] }
     : tab === "spot" ? { id: { in: spotIds } }
     : tab === "sensitive" ? { NOT: { sensitive: { isEmpty: true } } }
-    : tab === "rejected" ? { status: "REJECTED" as const }
+    : tab === "rejected" ? { status: "REJECTED" as const, ...NOT_DELETED }
     : { status: "APPROVED" as const };
 
   const rows = await prisma.artwork.findMany({

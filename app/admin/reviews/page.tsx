@@ -21,7 +21,8 @@ const select = {
   orderItem: { select: { orderId: true, order: { select: { email: true } } } },
 } as const;
 
-export default async function AdminReviewsPage({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function AdminReviewsPage(props: { searchParams: Promise<{ tab?: string }> }) {
+  const searchParams = await props.searchParams;
   await adminOrRedirect("/admin/reviews");
   const tab = TABS.find((t) => t.id === searchParams.tab)?.id ?? "all";
 

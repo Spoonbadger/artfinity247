@@ -5,6 +5,24 @@
 import { prisma } from "@/lib/prisma";
 
 export const HANDLE_CHANGE_ACTION = "artist.handle_change";
+/** Logged when an admin deletes an account for good; details { slug }. */
+const ACCOUNT_DELETE_ACTION = "artist.delete";
+
+/**
+ * Which of these handles belonged to someone before: renamed away from, or on an account an admin deleted. They stay
+ * retired, because the old artist's upload folder, printed codes and links still carry the name. `exceptArtistId` may
+ * take their own old handle back. Lowercase in, lowercase out.
+ */
+export async function retiredHandles(handles: string[], exceptArtistId?: string): Promise<Set<string>> {
+  if (!handles.length) return new Set();
+  const rows = await prisma.$queryRaw<{ handle: string }[]>`
+    SELECT DISTINCT lower(CASE WHEN action = ${HANDLE_CHANGE_ACTION} THEN details->>'from' ELSE details->>'slug' END) AS handle
+    FROM "AdminAction"
+    WHERE action IN (${HANDLE_CHANGE_ACTION}, ${ACCOUNT_DELETE_ACTION})
+      AND lower(CASE WHEN action = ${HANDLE_CHANGE_ACTION} THEN details->>'from' ELSE details->>'slug' END) = ANY(${handles.map((h) => h.toLowerCase())}::text[])
+      AND "targetId" IS DISTINCT FROM ${exceptArtistId ?? null}::text`;
+  return new Set(rows.map((r) => r.handle));
+}
 
 /** The current handle of the artist who used to be @old, or null. Only call when no artist has @old now. */
 export async function movedHandle(old: string): Promise<string | null> {

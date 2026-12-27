@@ -7,7 +7,8 @@ import { originalResponse } from "@/lib/storage";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request, { params }: { params: { artworkId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ artworkId: string }> }) {
+  const params = await props.params;
   const user = await requireUser().catch(() => null);
   if (!user) return NextResponse.json({ error: "Log in first." }, { status: 401 });
   const art = await prisma.artwork.findUnique({ where: { id: params.artworkId }, select: { imageUrl: true, slug: true, id: true, artistId: true } });

@@ -56,7 +56,7 @@ export async function getExamples() {
   const shown = serializeArtist(base, full, trust);
   const [artistRating, pickRating] = await Promise.all([getReviewSummary({ artistId: artist.id }), getReviewSummary({ artworkId: pick.id })]);
   const artistRes = { artist: { ...shown, links: shown.links.slice(0, 2), rating: artistRating.count ? artistRating.average : null, reviewCount: artistRating.count } };
-  const listRes = { artworks: [serializeArtwork(base, works[0], sold.get(works[0].id) ?? 0)], nextCursor: works[1]?.id ?? null };
+  const listRes = { artworks: [serializeArtwork(base, works[0], sold.get(works[0].id) ?? 0)], nextCursor: works[1] ? works[0].id : null };
   const artworkRes = {
     artwork: { ...serializeArtwork(base, pick, sold.get(pick.id) ?? 0), description: pick.description || "", rating: pickRating.count ? pickRating.average : null, reviewCount: pickRating.count, sizes: sizesFor(pick).slice(0, 2), buyUrl: artUrl(pick.artist.slug, pick.slug!, base) },
   };

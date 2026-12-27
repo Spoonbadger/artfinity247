@@ -2,7 +2,7 @@
 
 import { KeyboardEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { FRAME_HEX, ROOM_SIZE_IN, printBox, type RoomFrame, type RoomSize } from "@/lib/rooms";
+import { FRAME_HEX, PAPER_BORDER, ROOM_SIZE_IN, printBox, type RoomFrame, type RoomSize } from "@/lib/rooms";
 import { photoScenesOn, photoSrc } from "@/lib/scenes/client";
 import { RoomScene } from "@/components/rooms/RoomScene";
 import ArtZoom from "@/components/art/ArtZoom";
@@ -147,6 +147,7 @@ export default function ArtGallery({
     if ((e.key === "Enter" || e.key === " ") && slides[cur]?.kind !== "room" && !blurred) (e.preventDefault(), setZoom(true));
   };
 
+  const paper = printBox(size, aspect);
   const [sa, sb] = ROOM_SIZE_IN[size];
   const dims = aspect > 1.05 ? `${sb} × ${sa} in` : `${sa} × ${sb} in`;
   const slideName = (s: Slide) => (s.kind === "art" ? "The painting" : s.kind === "room" ? `${s.room.label}, ${dims}${frame ? `, ${frame} frame` : ""}` : `Close-up ${s.i + 1}`);
@@ -196,8 +197,11 @@ export default function ArtGallery({
                       if (img.naturalHeight) onAspect?.(img.naturalWidth / img.naturalHeight);
                     }}
                     onClick={() => !blurred && setZoom(true)}
+                    // The sheet at the picked size, with the whole painting on it, as it prints. The stage is 5:4.
+                    style={{ aspectRatio: `${paper.w} / ${paper.h}`, padding: `${(paper.w / paper.h < 1.25 ? (86 * paper.w) / paper.h / 1.25 : 86) * (PAPER_BORDER / paper.w)}%` }}
                     className={cn(
-                      "absolute inset-0 m-auto block h-auto max-h-[86%] w-auto max-w-[86%] border-[5px] border-white bg-white shadow-[0_18px_40px_-12px_rgba(21,22,27,.45),0_2px_6px_rgba(21,22,27,.12)] md:border-[9px]",
+                      "absolute inset-0 m-auto block bg-white object-contain shadow-[0_18px_40px_-12px_rgba(21,22,27,.45),0_2px_6px_rgba(21,22,27,.12)]",
+                      paper.w / paper.h < 1.25 ? "h-[86%] w-auto" : "h-auto w-[86%]",
                       blurred ? "blur-xl" : "cursor-zoom-in",
                       // A frame picked in the buy panel: the framed drawing above shows instead (the image stays for loading and the aspect).
                       frame && !blurred && "invisible",
@@ -295,7 +299,7 @@ export default function ArtGallery({
       </div>
 
       {n > 1 && (
-        <div role="tablist" aria-label="Pictures" className="mt-2 flex justify-center gap-0.5 md:mt-3 md:justify-start md:gap-2" onKeyDown={onTabKey}>
+        <div role="tablist" aria-label="Pictures" className="flex justify-center md:mt-3 md:justify-start md:gap-2" onKeyDown={onTabKey}>
           {slides.map((s, i) => {
             const on = i === cur;
             return (
@@ -312,7 +316,7 @@ export default function ArtGallery({
                 aria-label={slideName(s)}
                 tabIndex={on ? 0 : -1}
                 onClick={() => go(i)}
-                className="group/t grid h-6 w-6 place-items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-scan md:block md:h-auto md:w-auto md:rounded-lg"
+                className="group/t grid h-10 w-8 place-items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-scan md:block md:h-auto md:w-auto md:rounded-lg"
               >
                 {/* phones: a dot */}
                 <span className={cn("block h-2 rounded-full transition-all md:hidden", on ? "w-5 bg-ink" : "w-2 bg-ink/25")} aria-hidden />
@@ -398,7 +402,9 @@ function FramedPrint({ src, alt, aspect, size, frame, onClick }: { src: string; 
       <rect x={mo} y={mo} width={W - 2 * mo} height={Math.min(0.55, (H - 2 * mo) * 0.08)} fill="url(#fp-lip)" />
       <rect x={ix - bv} y={iy - bv} width={w + 2 * bv} height={h + 2 * bv} fill="#fffdf7" />
       <rect x={ix - bv} y={iy - bv} width={w + 2 * bv} height={0.07} fill="#000" fillOpacity={0.16} />
-      <image href={src} x={ix} y={iy} width={w} height={h} preserveAspectRatio="xMidYMid slice" />
+      {/* the paper, with the whole painting on it, as it prints */}
+      <rect x={ix} y={iy} width={w} height={h} fill="#fff" />
+      <image href={src} x={ix + PAPER_BORDER} y={iy + PAPER_BORDER} width={w - 2 * PAPER_BORDER} height={h - 2 * PAPER_BORDER} preserveAspectRatio="xMidYMid meet" />
     </svg>
   );
 }

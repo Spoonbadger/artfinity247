@@ -79,7 +79,7 @@ export default function ShippingStatusEmail({
 
       {helpUrl ? (
         <P muted small>
-          Something wrong with it? <A href={helpUrl}>Send us a photo</A> within {HELP_DAYS_AFTER_DELIVERY} days of delivery and we&apos;ll take a look.
+          Problem with your print? <A href={helpUrl}>Send us a photo</A> within {HELP_DAYS_AFTER_DELIVERY} days of delivery and we&apos;ll take a look.
         </P>
       ) : null}
       <P muted small style={{ margin: 0 }}>

@@ -20,7 +20,10 @@ export const metadata: Metadata = { title: "Painting scans" };
 
 const HELP = "/help/selling/painting-scans";
 
-export default async function StudioScanningPage({ searchParams }: { searchParams: { art?: string; booking?: string; paid?: string; session_id?: string; canceled?: string } }) {
+export default async function StudioScanningPage(
+  props: { searchParams: Promise<{ art?: string; booking?: string; paid?: string; session_id?: string; canceled?: string }> }
+) {
+  const searchParams = await props.searchParams;
   if (!PAINTING_SCANS) notFound();
   const artist = await requireArtist("/studio/scanning");
   // Back from Stripe Checkout: mark it paid now if the webhook hasn't yet.

@@ -7,13 +7,16 @@ import { prisma } from "@/lib/prisma";
 import { adminRoleGuard } from "@/lib/adminRoles";
 import { parseSensitive } from "@/components/studio/sensitive";
 import { logAdminAction } from "@/lib/audit";
+import { rejectTag } from "@/lib/rejectReasons";
+import { announceArtworkRejected } from "@/lib/artworkLive";
+import { markupAllowed } from "@/lib/artwork_price";
+import { DELETED_MESSAGE, isDeletedArt } from "@/lib/artworkDelete";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
 const MARKUPS = ["markupSmall", "markupMedium", "markupLarge", "markupXl"] as const;
-const MAX_MARKUP_CENTS = 1_000_000; // $10,000
 
 const SELECT = {
   id: true, title: true, slug: true, description: true, imageUrl: true, status: true, sensitive: true,
@@ -23,7 +26,8 @@ const SELECT = {
 
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { denied } = await adminRoleGuard("view");
   if (denied) return denied;
   const artwork = await prisma.artwork.findUnique({ where: { id: params.id }, select: SELECT });
@@ -31,7 +35,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   return NextResponse.json({ artwork });
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   // Title, description, status and labels are moderation (support may). Prices change what the buyer pays and the
   // artist earns, so markups also need "money" (admin or owner).
   const { admin, denied } = await adminRoleGuard("moderation");
@@ -60,7 +65,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   for (const k of MARKUPS) {
     if (body[k] === undefined) continue;
     const v = Number(body[k]);
-    if (!Number.isInteger(v) || v < 0 || v > MAX_MARKUP_CENTS) return fail("Markups must be whole cents between $0 and $10,000.");
+    if (!markupAllowed(v)) return fail("Markups must be whole cents between $0 and $10,000.");
     data[k] = v;
   }
   if (body.status !== undefined) {
@@ -71,15 +76,23 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       data.flaggedBy = null;
     } else if (body.status === "REJECTED") {
       data.flaggedBy = admin.id;
-      data.flaggedReason = "rejected_by_admin";
+      data.flaggedReason = rejectTag("other");
     }
   }
   if (body.sensitive !== undefined) data.sensitive = parseSensitive(body.sensitive);
 
   if (!Object.keys(data).length) return fail("Nothing to save.");
 
+  let wasRejected = false;
+  if (data.status) {
+    const was = await prisma.artwork.findUnique({ where: { id: params.id }, select: { flaggedReason: true, status: true } });
+    wasRejected = was?.status === "REJECTED";
+    if (isDeletedArt(was?.flaggedReason)) return fail(DELETED_MESSAGE, 409);
+  }
+
   try {
     const artwork = await prisma.artwork.update({ where: { id: params.id }, data, select: SELECT });
+    if (data.status === "REJECTED" && !wasRejected) await announceArtworkRejected(params.id);
     const fields = Object.keys(data).filter((k) => k !== "flaggedReason" && k !== "flaggedBy");
     await logAdminAction(admin, "artwork.edit", { type: "artwork", id: params.id }, `Edited “${artwork.title}”: ${fields.join(", ")}${data.status ? ` (status ${String(data.status)})` : ""}`, { artistId: artwork.artistId, fields, status: data.status ?? undefined });
     return NextResponse.json({ artwork });

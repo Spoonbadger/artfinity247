@@ -20,7 +20,8 @@ const day = (s: string | undefined, end = false) => {
   return end ? new Date(d.getTime() + 86_400_000) : d;
 };
 
-export default async function ActivityPage({ searchParams }: { searchParams: SP }) {
+export default async function ActivityPage(props: { searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
   await adminOrRedirect("/admin/activity");
   const sp = searchParams;
   const where: Prisma.AdminActionWhereInput = {};

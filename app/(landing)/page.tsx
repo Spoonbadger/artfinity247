@@ -1,136 +1,120 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { breakdown } from "@/lib/earnings";
 import { basePrices } from "@/lib/artwork_price";
-import { BrushStroke, Brushed } from "@/components/af/Brush";
+import { Brushed } from "@/components/af/Brush";
 import { HungArt } from "@/components/browse/ArtCard";
-import { InlineBadges } from "@/components/artist/TrustBlock";
-import { getTrustBySlug } from "@/lib/artistTrust";
 import ClaimHandle from "@/components/home/ClaimHandle";
 import CodeNote from "@/components/qr/CodeNote";
 import HeroWall from "@/components/home/HeroWall";
 import { getHeroData } from "@/components/home/heroData";
-import SalonStrip from "@/components/home/SalonStrip";
-import HeroPrints from "@/components/home/HeroPrints";
+import PrintWall from "@/components/home/PrintWall";
 import CityRow from "@/components/home/CityRow";
-import BrushWipe from "@/components/motion/BrushWipe";
 import HowItWorks from "@/components/home/HowItWorks";
 import EarningsCalculator from "@/components/home/EarningsCalculator";
 import { getArtists, getCities, displayName, PUBLIC_ART } from "@/components/browse/data";
 import { FEATURED_OK } from "@/lib/aiUse";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: { absolute: "Artfinity · From paint to print" } };
+export const metadata: Metadata = { title: { absolute: "Artfinity · Sell prints of your art with a QR code" }, alternates: { canonical: "/" } };
 
 // Safe for work and made without AI: the home page is a featured spot (lib/aiUse.ts).
 const SAFE = { ...PUBLIC_ART, ...FEATURED_OK, sensitive: { isEmpty: true } };
 
-/** Most-sold approved, safe-for-work pieces for the drifting wall. */
+/** Most-sold approved, safe-for-work pieces for the grid under the hero. */
 async function getPopular() {
   const rows = await prisma.artwork.findMany({
     where: SAFE,
     orderBy: [{ OrderItem: { _count: "desc" } }, { createdAt: "desc" }],
-    take: 14,
+    take: 8,
     select: { slug: true, title: true, imageUrl: true, markupSmall: true, artist: { select: { slug: true, name: true, artist_name: true } } },
   });
   return rows.map((a) => ({ slug: a.slug!, handle: a.artist.slug, title: a.title, imageUrl: a.imageUrl, artist: displayName(a.artist), priceFrom: basePrices.small + (a.markupSmall ?? 0) }));
 }
 
-/** The biggest few places (NYC neighborhoods, cities elsewhere), each with two real pieces. */
+/** The biggest few places (NYC neighborhoods, cities elsewhere), each with a real piece. */
 async function getCityCards() {
   const cities = (await getCities()).slice(0, 4);
   return Promise.all(
     cities.map(async (c) => ({
       slug: c.slug, name: c.name, pieces: c.pieces,
-      art: (await prisma.artwork.findMany({ where: { ...SAFE, artist: { citySlug: c.slug } }, orderBy: { createdAt: "desc" }, take: 2, select: { slug: true, title: true, imageUrl: true } })).map((a) => ({ ...a, slug: a.slug! })),
+      art: (await prisma.artwork.findMany({ where: { ...SAFE, artist: { citySlug: c.slug } }, orderBy: { createdAt: "desc" }, take: 1, select: { slug: true, title: true, imageUrl: true } })).map((a) => ({ ...a, slug: a.slug! })),
     })),
   );
 }
 
-export default async function Home({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> }) {
-  const [{ heroArt, perPrint, smallPerPrint, price, monthBefore }, artists, popular, cities] = await Promise.all([getHeroData(), getArtists({ take: 4, pieces: 1, featured: true }), getPopular(), getCityCards()]);
-  const trust = await getTrustBySlug(artists.map((a) => a.slug));
+export default async function Home(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const searchParams = await props.searchParams;
+  const [{ heroArt, perPrint, price }, artists, popular, cities] = await Promise.all([getHeroData(), getArtists({ take: 4, pieces: 1, featured: true }), getPopular(), getCityCards()]);
 
   return (
     <>
       {searchParams?.code === "unknown" && <CodeNote kind="unknown" />}
-      {/* HERO */}
-      <section className="relative overflow-hidden">
-        <div className="mx-auto grid max-w-[1240px] items-center gap-10 px-4 pb-12 pt-6 sm:px-6 md:pt-8 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pb-16 lg:pt-8">
-          {/* A title and the artist sign-up; buyers get real prints right under it (phones) or a link (desktop) */}
-          <div className="min-w-0">
-            <h1 className="display text-[58px] sm:text-[84px] lg:text-[96px]">
-              Take every painting to <Brushed color="var(--af-sticker)"><span className="text-scan">infinity.</span></Brushed>
-            </h1>
-            <ClaimHandle className="mt-7" cta="Claim it free" />
-            <HeroPrints prints={popular.slice(0, 8)} className="mt-6 lg:hidden" />
-            <Link href="/art" className="mt-2 hidden w-fit items-center gap-1.5 pl-4 text-[15px] font-semibold text-ink no-underline underline-offset-2 hover:underline lg:inline-flex">
-              Shop prints <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-          {heroArt && (
-            <div className="hidden lg:block">
-              <HeroWall art={heroArt} perPrint={perPrint} price={price} />
-            </div>
-          )}
+      {/* HERO: what it is, the sign-up for artists, and the way in for buyers */}
+      <section className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 pb-12 pt-6 sm:px-6 md:pt-8 lg:grid-cols-[1fr_1.1fr] lg:gap-14 lg:pb-16">
+        <div className="min-w-0">
+          <h1 className="display text-[54px] sm:text-[84px] lg:text-[88px]">
+            Take every painting to <Brushed color="var(--af-sticker)"><span className="text-scan">infinity.</span></Brushed>
+          </h1>
+          <p className="mt-5 max-w-[34ch] text-[18px] leading-snug text-ink-2 sm:text-[20px]">Hang a QR code by your art. People scan it and buy a print.</p>
+          <ClaimHandle className="mt-6" cta="Claim it free" />
+          <p className="mt-4 text-[15px] text-ink-2">
+            Here to buy? <Link href="/art" className="font-semibold text-ink underline underline-offset-2 hover:text-scan">Shop prints</Link>
+          </p>
         </div>
+        {heroArt && <HeroWall art={heroArt} perPrint={perPrint} price={price} />}
       </section>
 
-      {/* HOW IT WORKS */}
-      {heroArt && <HowItWorks art={heroArt} perPrint={perPrint} smallPerPrint={smallPerPrint} monthBefore={monthBefore} />}
-
-      {/* POPULAR NOW: most-sold prints, drifting by */}
+      {/* PRINTS: most sold first */}
       {popular.length > 0 && (
-        <section className="relative overflow-hidden border-t border-line bg-gallery py-14 md:py-20" aria-labelledby="popular-h">
-          <div className="mx-auto mb-8 flex max-w-[1240px] flex-wrap items-end justify-between gap-4 px-4 sm:px-6 md:mb-10">
-            <h2 id="popular-h" className="t-feature">Popular now</h2>
-            <Link href="/art" className="btn btn-ghost bg-white">Browse all prints</Link>
+        <section className="border-t border-line" aria-labelledby="popular-h">
+          <div className="mx-auto max-w-[1240px] px-4 py-14 sm:px-6 md:py-20">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <h2 id="popular-h" className="t-feature">Popular prints</h2>
+              <Link href="/art" className="btn btn-ghost">Browse all prints</Link>
+            </div>
+            <PrintWall art={popular} />
           </div>
-          <SalonStrip art={popular} />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-[#d7d1c4] md:h-12" aria-hidden="true"><div className="h-[3px] bg-[#c9c2b3]" /></div>
         </section>
       )}
 
+      {/* PLACES */}
+      {cities.length > 0 && (
+        <section className="bg-wall" aria-labelledby="cities-h">
+          <div className="mx-auto max-w-[1240px] px-4 py-14 sm:px-6 md:py-20">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <h2 id="cities-h" className="t-feature">Art from your neighborhood</h2>
+              <Link href="/scenes" className="btn btn-ghost">See all</Link>
+            </div>
+            <CityRow cities={cities} />
+          </div>
+        </section>
+      )}
+
+      {heroArt && <HowItWorks art={heroArt} perPrint={perPrint} price={price} />}
+
       {/* EARNINGS */}
-      <section className="relative overflow-hidden border-b border-line bg-wall">
-        <BrushStroke className="pointer-events-none absolute -right-24 top-10 hidden h-16 w-[420px] md:block rotate-[-4deg] opacity-30" color="var(--af-earned)" />
-        <div className="mx-auto max-w-[1240px] px-4 py-16 sm:px-6 md:py-24">
-          <h2 className="t-feature mb-8 md:mb-10">What could one piece earn?</h2>
+      <section className="border-y border-line bg-wall">
+        <div className="mx-auto max-w-[1240px] px-4 py-14 sm:px-6 md:py-20">
+          <h2 className="t-feature mb-8">What you&apos;d earn</h2>
           <EarningsCalculator />
         </div>
       </section>
 
-      {/* CITIES */}
-      {cities.length > 0 && (
-        <section className="mx-auto max-w-[1240px] px-4 pt-16 sm:px-6 md:pt-24" aria-labelledby="cities-h">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <h2 id="cities-h" className="t-feature relative inline-block">
-              <span className="relative z-10">Browse by neighborhood and city</span>
-              <BrushWipe className="absolute -bottom-1 -left-2 z-0 h-[0.34em] w-[calc(100%+16px)]" color="var(--af-scan)" style={{ opacity: 0.35 }} />
-            </h2>
-            <Link href="/scenes" className="btn btn-ghost">See all</Link>
-          </div>
-          <CityRow cities={cities} />
-        </section>
-      )}
-
       {/* ARTISTS */}
       {artists.length > 0 && (
-        <section className="mx-auto max-w-[1240px] px-4 py-16 sm:px-6 md:py-24">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4 md:mb-10">
-            <h2 className="t-feature">Hanging codes now</h2>
+        <section className="mx-auto max-w-[1240px] px-4 py-14 sm:px-6 md:py-20">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <h2 className="t-feature">Artists selling now</h2>
             <Link href="/artists" className="btn btn-ghost">See all artists</Link>
           </div>
-          <div className="art-grid grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-7">
-            {artists.map((a, i) => {
+          <div className="art-grid grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-6">
+            {artists.map((a) => {
               const art = a.art[0];
               return (
                 <Link key={a.slug} href={`/@${a.slug}`} className="group grid min-w-0 content-start gap-3 text-ink no-underline">
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-wall">
+                  <div className="aspect-[4/5] overflow-hidden bg-wall">
                     {art && <HungArt src={art.imageUrl} alt={art.title} sensitive={art.sensitive} />}
-                    <span className="paint-dab absolute right-3 top-3 h-4 w-4" style={{ ["--dab" as string]: ["var(--af-sticker)", "var(--af-scan)", "var(--af-coral)", "var(--af-earned)"][i % 4] }} aria-hidden="true" />
                   </div>
                   <div className="flex min-w-0 items-center gap-2.5">
                     {a.avatar ? (
@@ -152,11 +136,9 @@ export default async function Home({ searchParams }: { searchParams?: Record<str
       )}
 
       {/* CTA */}
-      <section className="relative overflow-hidden bg-ink text-white">
-        <BrushWipe className="pointer-events-none absolute -left-16 bottom-0 h-14 w-[520px] rotate-[3deg] opacity-25 md:bottom-6 md:h-20" color="var(--af-scan)" />
-        <BrushWipe className="pointer-events-none absolute -right-20 top-8 h-12 w-[380px] -rotate-[5deg] opacity-30" color="var(--af-sticker)" delay={0.4} />
-        <div className="relative mx-auto grid max-w-[1240px] items-center gap-8 px-4 py-16 sm:px-6 md:py-20 lg:grid-cols-[1.1fr_1fr]">
-          <h2 className="t-page text-white">Claim your page. It’s free.</h2>
+      <section className="bg-ink text-white">
+        <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1.1fr_1fr]">
+          <h2 className="t-page text-white">Claim your page. It&apos;s free.</h2>
           <ClaimHandle dark className="lg:justify-self-end" />
         </div>
       </section>

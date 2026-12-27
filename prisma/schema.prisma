@@ -35,6 +35,9 @@ model Order {
   bulkArtistId    String?
   artistNotificationsSentAt DateTime?
   refunds         Refund[]
+  @@index([email])
+  @@index([paymentStatus, createdAt])
+  @@index([shippingStatus])
 }
 
 model OrderItem {
@@ -60,11 +63,13 @@ model OrderItem {
   artistSplit   Float?   // the artist's share of profit locked in when the order was placed (0.6 free, higher on Pro)
   review        Review?
   refunds       Refund[]
-  artwork      Artwork? @relation(fields: [artworkId], references: [id])
+  // Restrict: the artist's earnings hang on this link, so a sold piece is archived, never deleted (lib/artworkDelete.ts)
+  artwork      Artwork? @relation(fields: [artworkId], references: [id], onDelete: Restrict)
   order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([orderId])
   @@index([artworkId])
+  @@index([qrCodeId])
 }
 
 // A refunded order line (lib/refunds.ts). The money goes back to the buyer in Stripe; this records it so the books
@@ -264,6 +269,8 @@ model Artwork {
   // and search unless the visitor turns on "Show AI art".
   aiUse           AiUse         @default(NONE)
   @@index([imageHash])
+  @@index([artistId, status, createdAt])
+  @@index([status, createdAt])
 }
 
 enum AiUse {
@@ -335,6 +342,7 @@ model Message {
   artist    Artist    @relation(fields: [artistId], references: [id], onDelete: Cascade)
 
   @@index([artistId, email])
+  @@index([orderId])
 }
 
 // An artist's own wording for the automated emails. kind: receipt | shipped | delivered | thank_you
@@ -649,6 +657,7 @@ model WishlistItem {
   createdAt   DateTime  @default(now())
 
   @@unique([collectorId, artworkId])
+  @@index([artworkId])
 }
 
 // A cafe, shop or market that hosts artists' codes, and may earn a share of sales from its walls
@@ -936,4 +945,13 @@ model CodePrint {
   @@index([qrCodeId, printedAt])
   @@index([artistId, replacedAt])
   @@index([artworkId])
+}
+
+// Rate-limit counters shared by every server instance (lib/rateLimit.ts). `key` is a hash; expired rows are pruned daily.
+model RateLimit {
+  key       String   @id
+  count     Int      @default(1)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
 }

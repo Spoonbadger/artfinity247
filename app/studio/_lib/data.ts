@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getUserFromCookie } from "@/lib/auth";
 import { calcItemProfitCents, type PrintSize } from "@/lib/revenue";
 import { getArtistSplitFor } from "@/lib/revenue";
+import { NOT_DELETED } from "@/lib/artworkDelete";
 
 export const SIZE_LABEL: Record<PrintSize, string> = { S: "Small", M: "Medium", L: "Large", XL: "XL" };
 
@@ -18,8 +19,8 @@ export function toPrintSize(size: string | null | undefined): PrintSize {
 }
 
 /** Path of the current request, for ?next= on the login redirect. */
-export function currentPath(fallback = "/studio") {
-  const h = headers();
+export async function currentPath(fallback = "/studio") {
+  const h = await headers();
   const p = h.get("x-af-path") || h.get("x-invoke-path") || h.get("next-url");
   return p && p.startsWith("/studio") ? p : fallback;
 }
@@ -28,7 +29,7 @@ export function currentPath(fallback = "/studio") {
 export async function requireArtist(nextPath?: string) {
   const user = await getUserFromCookie();
   // The middleware header has the exact path and query; nextPath is the fallback.
-  const next = currentPath(nextPath || "/studio");
+  const next = await currentPath(nextPath || "/studio");
   if (!user?.id) redirect(`/login?next=${encodeURIComponent(next)}`);
   const artist = await prisma.artist.findUnique({
     where: { id: user.id },
@@ -115,7 +116,7 @@ export async function getSales(artistId: string, since?: Date): Promise<Sale[]> 
 
 export async function getArtworks(artistId: string) {
   return prisma.artwork.findMany({
-    where: { artistId },
+    where: { artistId, ...NOT_DELETED },
     orderBy: { createdAt: "desc" },
     select: {
       id: true, slug: true, title: true, imageUrl: true, status: true, sensitive: true, createdAt: true,

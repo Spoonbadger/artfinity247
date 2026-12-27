@@ -1,11 +1,15 @@
 // GET   /api/studio/account : the signed-in artist's private account details.
-// PATCH /api/studio/account { first_name?, last_name?, email?, phone?, state? }
+// PATCH /api/studio/account { first_name?, last_name?, email?, phone?, state?, current_password? }
+// Changing the email needs the current password (when the account has one) and tells the old address.
 // Legal name, email, phone and state are private (used for payouts and tax), never shown on the public page.
 import { NextResponse } from "next/server";
+import { compare } from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { activeUserGuard, requireUser, signAuthToken } from "@/lib/auth";
 import { sendVerifyEmail } from "@/lib/emailVerify";
+import { notifyEmailChanged } from "@/lib/emailChange";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { citySlugFor } from "@/lib/citySlug";
 
 export const runtime = "nodejs";
@@ -42,6 +46,10 @@ export async function PATCH(req: Request) {
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") return fail("Nothing to save.");
 
+  // From the database, not the cookie: another browser's cookie can still carry an older email.
+  const current = await prisma.artist.findUnique({ where: { id: user.id }, select: { email: true, password: true } });
+  if (!current) return fail("Account not found.", 404);
+
   const data: Prisma.ArtistUpdateInput = {};
   const str = (k: string) => (typeof body[k] === "string" ? (body[k] as string).trim() : undefined);
 
@@ -61,11 +69,20 @@ export async function PATCH(req: Request) {
       select: { id: true },
     });
     if (clash) return fail("That email is already on another Artfinity page. Use a different one, or message us if it's yours.", 409, "email");
-    data.email = email;
-    // A new address needs confirming again (payouts and newsletters wait for it).
-    if (email !== user.email?.toLowerCase()) {
+    if (email !== current.email.toLowerCase()) {
+      // The email is the way back into the account (password resets), so an open laptop isn't enough to change it.
+      if (current.password) {
+        const typed = typeof body.current_password === "string" ? body.current_password : "";
+        if (!typed) return fail("Enter your current password to change your email.", 400, "current_password", "password_required");
+        if (!(await rateLimitAsync(`change-password:${user.id}`))) return fail("Too many tries. Wait a minute and try again.", 429, "current_password", "rate_limited");
+        if (!(await compare(typed, current.password))) return fail("Your current password doesn't match.", 400, "current_password", "bad_password");
+      }
+      data.email = email;
+      // A new address needs confirming again (payouts and newsletters wait for it).
       data.emailVerifiedAt = null;
       data.emailVerifyToken = null;
+      // Reset links already sent went to the old address; they must not confirm the new one.
+      data.passwordResetTokens = { deleteMany: {} };
     }
   }
 
@@ -84,7 +101,7 @@ export async function PATCH(req: Request) {
     if (cur?.city) data.citySlug = citySlugFor(cur.city, state || null);
   }
 
-  if (!Object.keys(data).length) return fail("Nothing to save.");
+  if (!Object.keys(data).length && email === undefined) return fail("Nothing to save.");
 
   let account;
   try {
@@ -97,11 +114,14 @@ export async function PATCH(req: Request) {
   }
 
   const { id, slug, role, sessionVersion, emailVerifiedAt, ...out } = account;
-  if (data.email && !emailVerifiedAt) await sendVerifyEmail(id);
+  if (data.email) {
+    await notifyEmailChanged(current.email, account.email);
+    if (!emailVerifiedAt) await sendVerifyEmail(id);
+  }
   const res = NextResponse.json({ account: out, emailVerified: !!emailVerifiedAt });
 
   // The session token carries the email; re-issue it with the same expiry so it stays in sync.
-  if (data.email && data.email !== user.email) {
+  if (account.email !== user.email) {
     // user is the current session's verified token, so its exp is the one to keep.
     const exp = typeof user.exp === "number" ? user.exp : Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30;
     const token = await signAuthToken({ id, email: account.email, slug, role, sessionVersion }, exp);

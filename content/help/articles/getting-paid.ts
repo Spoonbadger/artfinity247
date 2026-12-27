@@ -9,19 +9,19 @@ export const gettingPaid: HelpArticle[] = [
     section,
     audience: "artist",
     title: "When do I get paid?",
-    summary: `Each sale is held ${RETURN_WINDOW_DAYS} days for returns. Each month's earnings are paid through Stripe by the ${PAYOUT_DAY} of the following month.`,
+    summary: `Each sale is held ${RETURN_WINDOW_DAYS} days in case there's a problem with the print. Each month's earnings are paid through Stripe by the ${PAYOUT_DAY} of the following month.`,
     popular: 1,
     faq: true,
     link: { href: "/studio/money", label: "Open Money" },
     related: ["how-payouts-reach-you", "what-you-earn", "payout-late"],
     body: `
 ## The ${RETURN_WINDOW_DAYS}-day hold
-Every sale shows as **pending** for ${RETURN_WINDOW_DAYS} days after the order. That's our return window, so a damaged print can be reprinted or refunded before the money is counted. After that it shows as **available**.
+Every sale shows as **pending** for ${RETURN_WINDOW_DAYS} days after the order. That gives time to reprint or refund a damaged print before the money is counted. After that it shows as **available**.
 
 ## Payday: the ${PAYOUT_DAY}
 Earnings are paid monthly, through Stripe to your bank. All of a month's sales are paid by the ${PAYOUT_DAY} of the next month. For example, everything you sell in March is paid by April ${PAYOUT_DAY}.
 
-Until Stripe is connected, your earnings are held in a temporary account. Once you connect, every month that's waiting is paid by the next ${PAYOUT_DAY}. See [How payouts reach you](/help/getting-paid/how-payouts-reach-you).
+Until Stripe is connected, your earnings are held in your balance. Once you connect, every month that's waiting is paid by the next ${PAYOUT_DAY}. See [How payouts reach you](/help/getting-paid/how-payouts-reach-you).
 
 Sales from the last days of a month may still be inside the ${RETURN_WINDOW_DAYS}-day window on the ${PAYOUT_DAY}. They're still in that month's payout.
 
@@ -106,7 +106,7 @@ You're an independent seller, not an employee. You report the income you get fro
 
 [Money](/studio/money) lists every sale with its costs and your share, which helps when you do your taxes. Keep your own records too. If you're not sure what to report, ask a tax professional.
 
-Your legal name and state in **Account details** (in My page) are private, never shown on your public page. When you connect Stripe for payouts, Stripe collects the tax details US payouts need.
+Your legal name in **Account details** (in My page) is private. Your state can show next to your city on your page. When you connect Stripe for payouts, Stripe collects the tax details US payouts need.
 
 ## Sales tax
 Buyers pay sales tax at checkout where the law requires it. Artfinity collects it as the seller of the print, and it never comes out of your share.

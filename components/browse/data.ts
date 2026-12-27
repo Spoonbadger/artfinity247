@@ -103,21 +103,33 @@ export async function getCities() {
 }
 
 /** Artists with public work, with their newest few pieces. `featured` (the home page) shows only pieces made without AI. */
-export async function getArtists(opts: { take?: number; city?: string; q?: string; pieces?: number; sort?: ArtistSort; verified?: boolean; featured?: boolean } = {}) {
-  const { take, city, q, pieces = 3, sort = "popular", verified, featured = false } = opts;
-  const shown: Prisma.ArtworkWhereInput = featured ? { ...PUBLIC_ART, ...FEATURED_OK } : PUBLIC_ART;
-  const where: Prisma.ArtistWhereInput = { role: "USER", artworks: { some: shown } };
+type ArtistFilter = { city?: string; q?: string; verified?: boolean; featured?: boolean };
+function artistWhere({ city, q, verified, featured }: ArtistFilter): Prisma.ArtistWhereInput {
+  const where: Prisma.ArtistWhereInput = { role: "USER", artworks: { some: featured ? { ...PUBLIC_ART, ...FEATURED_OK } : PUBLIC_ART } };
   if (city) where.citySlug = city;
   if (verified) where.verification = "VERIFIED";
   if (q) where.OR = [{ name: { contains: q, mode: "insensitive" } }, { artist_name: { contains: q, mode: "insensitive" } }, { city: { contains: q, mode: "insensitive" } }];
+  return where;
+}
+
+export async function getArtists(opts: { take?: number; skip?: number; city?: string; q?: string; pieces?: number; sort?: ArtistSort; verified?: boolean; featured?: boolean } = {}) {
+  const { take, skip = 0, pieces = 3, sort = "popular", featured = false } = opts;
+  const shown: Prisma.ArtworkWhereInput = featured ? { ...PUBLIC_ART, ...FEATURED_OK } : PUBLIC_ART;
+  const where = artistWhere(opts);
+  // A to Z: sort just the names first, then load only the artists on this page.
+  if (sort === "az" && take) {
+    const names = await prisma.artist.findMany({ where, select: { id: true, slug: true, name: true, artist_name: true } });
+    names.sort((a, b) => displayName(a).localeCompare(displayName(b), "en", { sensitivity: "base" }));
+    where.id = { in: names.slice(skip, skip + take).map((a) => a.id) };
+  }
   const rows = await prisma.artist.findMany({
-    where, take: sort === "az" ? undefined : take,
+    where, ...(sort === "az" ? {} : { take, skip }),
     select: {
       slug: true, name: true, artist_name: true, city: true, state: true, citySlug: true, profileImage: true, bio: true,
       _count: { select: { artworks: { where: PUBLIC_ART } } },
       artworks: { where: shown, orderBy: { createdAt: "desc" }, take: pieces, select: { slug: true, title: true, imageUrl: true, sensitive: true } },
     },
-    orderBy: sort === "newest" ? { createdAt: "desc" } : { artworks: { _count: "desc" } },
+    orderBy: sort === "newest" ? [{ createdAt: "desc" }, { id: "asc" }] : [{ artworks: { _count: "desc" } }, { id: "asc" }],
   });
   const list = rows.map((r) => ({
     slug: r.slug, name: displayName(r), city: cityLabel(r), citySlug: r.citySlug, avatar: r.profileImage, bio: r.bio || "",
@@ -125,6 +137,17 @@ export async function getArtists(opts: { take?: number; city?: string; q?: strin
   }));
   // A to Z goes by the name people see (artist_name or name), so it's sorted here.
   if (sort === "az") list.sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
-  return take && sort === "az" ? list.slice(0, take) : list;
+  return list;
+}
+/** How many artists a page of /artists shows. */
+export const ARTISTS_PER_PAGE = 24;
+
+/** One page of /artists, with the total. A to Z sorts by the shown name in memory, so it slices after sorting. */
+export async function getArtistPage(opts: Parameters<typeof getArtists>[0] & { page: number }) {
+  const { page, ...rest } = opts;
+  const total = await prisma.artist.count({ where: artistWhere(rest) });
+  const pages = Math.max(1, Math.ceil(total / ARTISTS_PER_PAGE));
+  const at = Math.min(page, pages);
+  return { artists: await getArtists({ ...rest, take: ARTISTS_PER_PAGE, skip: (at - 1) * ARTISTS_PER_PAGE }), total, pages, page: at };
 }
 export type DirArtist = Awaited<ReturnType<typeof getArtists>>[number];

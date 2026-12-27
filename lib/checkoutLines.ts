@@ -5,6 +5,9 @@ import type Stripe from "stripe";
 import { applyDiscount, isPrintSize, priceFor, SIZE_LABEL, sizeInches, type PrintSize } from "@/components/art/pricing";
 import { TAX_CODE } from "@/lib/tax";
 
+/** Different lines in one order, like bulk orders (lib/bulk.ts BULK_MAX_LINES). */
+export const MAX_CART_LINES = 20;
+
 export type Line = {
   art: { id: string; slug: string; title: string; imageUrl: string; artistId: string; artistName: string; editionSize: number | null };
   size: PrintSize;
@@ -85,7 +88,7 @@ export function stripeLineItem(l: Line, base: string): Stripe.Checkout.SessionCr
       product_data: {
         tax_code: TAX_CODE,
         // "Print — Night Market by Maya Chen, Medium 8 × 12 in"
-        name: `Print — ${l.art.title}${l.art.artistName ? ` by ${l.art.artistName}` : ""}, ${SIZE_LABEL[l.size]} ${sizeInches(l.size)}`.slice(0, 250),
+        name: `Print: ${l.art.title}${l.art.artistName ? ` by ${l.art.artistName}` : ""}, ${SIZE_LABEL[l.size]} ${sizeInches(l.size)}`.slice(0, 250),
         description: [
           l.frameChosen ? `${l.frameColor === "natural" ? "Natural wood" : l.frameColor === "white" ? "White" : "Black"} frame` : "Unframed",
           l.art.editionSize ? `Limited edition of ${l.art.editionSize}` : "",

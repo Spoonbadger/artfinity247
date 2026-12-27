@@ -15,7 +15,8 @@ export const metadata: Metadata = { title: "Newsletter" };
 const BASE = (process.env.NEXT_PUBLIC_APP_URL || SITE_URL).replace(/\/$/, "");
 
 // ?id= opens a draft. ?from=new starts one from work added since the last newsletter (Automations links here).
-export default async function NewsletterPage({ searchParams }: { searchParams: { id?: string; from?: string } }) {
+export default async function NewsletterPage(props: { searchParams: Promise<{ id?: string; from?: string }> }) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/newsletter");
   const [counts, next, artworks, sent, drafts] = await Promise.all([
     followerCounts(artist.id),

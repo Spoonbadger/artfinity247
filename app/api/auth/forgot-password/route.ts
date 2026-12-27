@@ -3,7 +3,7 @@ import { z } from "zod";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { resend, emailEnabled } from "@/lib/resend";
-import { rateLimit } from "@/lib/rateLimit"
+import { rateLimitAsync } from "@/lib/rateLimit"
 import PasswordResetEmail from "@/emails/PasswordResetEmail"
 import SocialSignInReminderEmail from "@/emails/SocialSignInReminderEmail"
 import { PROVIDER_LABEL, isProviderId } from "@/lib/oauth/meta"
@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   try {
     const rawIp = req.headers.get("x-forwarded-for")
     const ip = rawIp?.split(",")[0]?.trim() || "unknown"
-    if (!rateLimit(ip)) {
+    if (!(await rateLimitAsync(`forgot-password:${ip}`))) {
       return NextResponse.json({ error: "Too many tries. Wait a minute and try again.", code: "rate_limited" }, { status: 429 });
     }
 
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
     // Signed up with Google/Apple/...: no password to reset, so remind them how they sign in instead.
     const providers = Array.from(new Set(artist.oauthAccounts.map((a) => a.provider))).filter(isProviderId).map((p) => PROVIDER_LABEL[p]);
     if (!artist.password && providers.length) {
-      if (!rateLimit(`social-reminder:${artist.id}`, 3, 60 * 60 * 1000)) return NextResponse.json({ ok: true }, { status: 200 })
+      if (!(await rateLimitAsync(`social-reminder:${artist.id}`, 3, 60 * 60 * 1000))) return NextResponse.json({ ok: true }, { status: 200 })
       if (!emailEnabled) console.log(`[email:dev] social sign-in reminder for ${artist.email}: ${providers.join(", ")}`);
       await resend.emails.send({
         from: fromEmail,

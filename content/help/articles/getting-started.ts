@@ -154,7 +154,7 @@ The check doesn't care which way round the image is. Portrait and landscape both
     related: ["file-sizes-print-sharp", "upload-art"],
     link: { href: "/studio/art", label: "My art" },
     body: `
-We check every upload against the pixels each size needs. A size the file can't print sharply is marked "Too small for this size — hidden from buyers" in the upload form, and the buy page leaves it out.
+We check every upload against the pixels each size needs. A size the file can't print sharply is marked "Too small for this size, hidden from buyers" in the upload form, and the buy page leaves it out.
 
 This protects you. A soft, blurry print is the fastest way to a disappointed buyer.
 

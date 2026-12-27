@@ -16,7 +16,8 @@ export const dynamic = "force-dynamic";
 
 const humanize = (s: string) => s.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const slug = decodeURIComponent(params.slug).toLowerCase();
   const place = await prisma.artist.findFirst({ where: { citySlug: slug }, select: { city: true, state: true } }).catch(() => null);
   const name = place?.city ? placeName(place) : humanize(slug);
@@ -27,12 +28,16 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   return { title, description, ...sharePreview({ title, description, url: `/scenes/${params.slug}`, image }) };
 }
 
-export default async function ScenePage({ params, searchParams }: { params: { slug: string }; searchParams: Record<string, string | undefined> }) {
+export default async function ScenePage(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const slug = decodeURIComponent(params.slug).toLowerCase();
   const q = (searchParams.q || "").trim().slice(0, 80) || undefined;
   const sort = artSort(searchParams.sort);
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
-  const showAi = showAiArt();
+  const showAi = await showAiArt();
 
   const [cities, { art, total, pages }, artists] = await Promise.all([
     getCities(),

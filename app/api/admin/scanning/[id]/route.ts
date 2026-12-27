@@ -18,7 +18,8 @@ const DONE: Record<AdminStep, string> = {
   note: "Note saved.",
 };
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const step = ADMIN_STEPS.find((s) => s === body.step);
   if (!step) return NextResponse.json({ error: "Unknown step." }, { status: 400 });

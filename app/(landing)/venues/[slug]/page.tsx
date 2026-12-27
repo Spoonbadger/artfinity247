@@ -11,14 +11,15 @@ import { hangingAt, mapsUrl } from "@/lib/venues";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 const loadVenue = (slug: string) =>
   prisma.venue.findFirst({ where: { slug: decodeURIComponent(slug), active: true }, select: { id: true, name: true, slug: true, neighborhood: true, address: true } });
 
 const headline = (v: { name: string; neighborhood: string | null }) => `Art at ${v.name}${v.neighborhood ? `, ${v.neighborhood}` : ""}`;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const v = await loadVenue(params.slug).catch(() => null);
   if (!v) return { title: "Venue" };
   const title = headline(v);
@@ -35,7 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function VenuePage({ params }: Props) {
+export default async function VenuePage(props: Props) {
+  const params = await props.params;
   const v = await loadVenue(params.slug);
   if (!v) notFound();
   const { artworks, artistPages } = await hangingAt(v.id);

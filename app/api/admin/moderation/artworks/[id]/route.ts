@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { adminRoleGuard } from "@/lib/adminRoles"
-import { Prisma } from "@prisma/client";
-import { announceArtworkLive, resolveArtworkAlerts } from "@/lib/artworkLive";
+import { DELETED_MESSAGE, deleteArtwork, isDeletedArt } from "@/lib/artworkDelete";
+import { isRejectCode, rejectTag } from "@/lib/rejectReasons";
+import { announceArtworkLive, announceArtworkRejected, resolveArtworkAlerts } from "@/lib/artworkLive";
 import { logAdminAction } from "@/lib/audit";
 import { autoChecksFor } from "@/lib/moderation";
 import { SPOT_OK_ACTION } from "@/lib/trust/artwork.server";
@@ -10,17 +11,15 @@ import { SPOT_OK_ACTION } from "@/lib/trust/artwork.server";
 export const dynamic = "force-dynamic"
 export const dynamicParams = true
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const { admin, denied } = await adminRoleGuard("moderation");
     if (denied) return denied;
     const { id } = params;
     const body = await req.json();
     const action = body.action as "approve" | "reject" | "spot_ok";
-    const reason = (body.reason as string | undefined) || null;
+    const reason = rejectTag(isRejectCode(body.reason) ? body.reason : "other"); // shown to the artist in plain words
     // Approving a piece the automatic image check labeled: "keep" its labels (the default), or "artist" = back to
     // the labels the artist chose (the check was wrong).
     const labels = body.labels === "artist" ? "artist" : "keep";
@@ -45,12 +44,13 @@ export async function PATCH(
           }
         : {
             status: "REJECTED" as const,
-            flaggedReason: reason || "rejected_by_admin",
+            flaggedReason: reason,
             flaggedBy: admin.id,
           };
 
     const before = await prisma.artwork.findUnique({ where: { id }, select: { status: true, title: true, artistId: true, flaggedReason: true, sensitive: true } });
     if (!before) return new NextResponse("Not found", { status: 404 });
+    if (isDeletedArt(before.flaggedReason)) return new NextResponse(DELETED_MESSAGE, { status: 409 });
 
     let sensitive: string[] | undefined;
     if (action === "approve" && labels === "artist") {
@@ -71,6 +71,7 @@ export async function PATCH(
 
     // Out of review: referral reward and the artist's "it's live" email.
     if (action === "approve" && before.status !== "APPROVED") await announceArtworkLive(artwork.id);
+    if (action === "reject" && before.status !== "REJECTED") await announceArtworkRejected(artwork.id);
     await resolveArtworkAlerts([artwork.id]);
     await logAdminAction(admin, `artwork.${action}`, { type: "artwork", id }, `${action === "approve" ? "Approved" : "Rejected"} “${before.title}”`, {
       artistId: before.artistId, from: before.status, flaggedReason: before.flaggedReason, reason: action === "reject" ? updateData.flaggedReason : undefined,
@@ -87,10 +88,8 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     // Deleting for good (support can reject instead): admin or owner, the same level as a takedown.
     const { admin, denied } = await adminRoleGuard("takedown");
@@ -98,23 +97,15 @@ export async function DELETE(
     const { id } = params;
     const art = await prisma.artwork.findUnique({ where: { id }, select: { title: true, artistId: true, status: true } });
 
-    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      // Detach any order items so historical orders still exist
-      await tx.orderItem.updateMany({
-        where: { artworkId: id },
-        data: { artworkId: null },
-      });
+    if (!art) return new NextResponse("Not found", { status: 404 });
 
-      // TODO: if you want to free Cloudinary storage,
-      // you need to store public_id on Artwork and call cloudinary.uploader.destroy() here.
-
-      await tx.artwork.delete({
-        where: { id },
-      });
-    });
+    // A piece with orders is archived, not deleted, so its sales and unpaid earnings stay (lib/artworkDelete.ts).
+    // TODO: if you want to free Cloudinary storage,
+    // you need to store public_id on Artwork and call cloudinary.uploader.destroy() here.
+    const outcome = await deleteArtwork(prisma, id, "admin");
 
     await resolveArtworkAlerts([id]);
-    if (art) await logAdminAction(admin, "artwork.delete", { type: "artwork", id }, `Deleted “${art.title}”`, { artistId: art.artistId, status: art.status });
+    await logAdminAction(admin, "artwork.delete", { type: "artwork", id }, `Deleted “${art.title}”${outcome === "archived" ? " (kept for its past sales)" : ""}`, { artistId: art.artistId, status: art.status });
     return new NextResponse(null, { status: 204 });
   } catch (err: any) {
     console.error("DELETE /api/admin/moderation/artworks/[id] error:", err);

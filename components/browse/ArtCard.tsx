@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import SensitiveImage from "@/components/site/SensitiveImage";
+import { artImage } from "@/lib/artImage";
 import { money } from "@/lib/earnings";
 import { cn } from "@/lib/utils";
 import { artistPath, artPath } from "@/lib/urls";
@@ -21,7 +22,8 @@ export function HungArt({ src, alt, sensitive, priority = false }: { src: string
     <div className="grid h-full w-full place-items-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={src}
+        {...artImage(src)}
+        sizes="(min-width: 1024px) 290px, 46vw"
         alt={alt}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
@@ -37,7 +39,8 @@ function NaturalArt({ src, alt, sensitive, priority = false }: { src: string; al
   const picture = (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={src}
+      {...artImage(src)}
+      sizes="(min-width: 1024px) 290px, 46vw"
       alt={alt}
       loading={priority ? "eager" : "lazy"}
       decoding="async"
@@ -88,8 +91,9 @@ export async function ArtGrid({ art, className }: { art: CardArt[]; className?: 
   ]);
   // Masonry: each piece at its own shape. Phones start in two columns and desktops in four; the browser
   // corrects the guess for tablets before the first paint.
-  const ua = headers().get("user-agent") || "";
-  const phone = headers().get("sec-ch-ua-mobile") === "?1" || /Mobi|Android|iPhone|iPod/i.test(ua);
+  const h = await headers();
+  const ua = h.get("user-agent") || "";
+  const phone = h.get("sec-ch-ua-mobile") === "?1" || /Mobi|Android|iPhone|iPod/i.test(ua);
   return (
     <Masonry initialCols={phone ? 2 : 4} className={className}>
       {art.map((a, i) => <ArtCard key={a.id} art={a} priority={i < 4} trust={trust.get(a.artist.slug)} edition={editions.get(a.id)} natural />)}

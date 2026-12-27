@@ -12,6 +12,7 @@ import { Readable } from "stream";
 import path from "path";
 import crypto from "crypto";
 import sharp from "sharp";
+import { photoKind } from "@/lib/imageSniff";
 import { projectRoot } from "@/lib/projectRoot";
 
 export const PREVIEW_EDGE = 1600;
@@ -87,6 +88,7 @@ export async function saveUpload(
   buf: Buffer,
   opts: { folder: string; cloudFolder: string; keepOriginal: boolean; fileName?: string },
 ): Promise<Saved> {
+  if (!photoKind(buf)) throw new UnreadableImage(); // SVG, PDF or anything that isn't a photo
   const measured = await measure(buf);
   let { width, height } = measured;
   let preview: Buffer | null = null;
@@ -146,6 +148,10 @@ export async function dropCloudUpload(publicId: string): Promise<void> {
  */
 export async function finishCloudUpload(publicId: string, buf: Buffer, keepOriginal: boolean): Promise<Saved> {
   const cloudinary = await cloud();
+  if (!photoKind(buf)) {
+    await dropPrivate(cloudinary, publicId);
+    throw new UnreadableImage();
+  }
   let { width, height } = await measure(buf);
   let preview: Buffer | null = await makePreview(buf).catch(() => null);
   if (!preview) preview = await cloudPreviewOf(cloudinary, publicId);
@@ -271,6 +277,13 @@ export function inArtistFolder(previewUrl: string, user: { id: string; slug?: st
   if (m) return m[1] === String(user.slug || user.id);
   const id = cloudinaryOn() ? cloudPublicId(previewUrl) : null;
   return !!id && !!user.slug && id.startsWith(`artfinity/artists/${user.slug}/artworks/`);
+}
+
+/** inArtistFolder, and really served by us: a local upload or our own Cloudinary cloud, not a lookalike URL. */
+export function isOwnUpload(url: unknown, user: { id: string; slug?: string | null }): url is string {
+  if (typeof url !== "string" || url.length > 500 || !inArtistFolder(url, user)) return false;
+  if (LOCAL_RE.test(url)) return true;
+  return /^https:\/\/[\w./,%-]+$/.test(url) && url.startsWith(`https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/`) && !cloudPublicId(url)!.includes("..");
 }
 
 /** Removes a preview and its private original (e.g. after the artist replaces the image). */

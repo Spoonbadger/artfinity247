@@ -8,7 +8,8 @@ import { sendReviewRequest } from "@/lib/reviews"
 export const dynamic = "force-dynamic"
 export const dynamicParams = true
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, denied } = await adminRoleGuard("orders")
   if (denied) return denied
 

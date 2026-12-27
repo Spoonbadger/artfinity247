@@ -13,15 +13,17 @@ import { showAiArt } from "@/lib/aiUse.server";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Search" };
 
-export default async function SearchPage({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function SearchPage(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const q = (searchParams.q || "").trim().slice(0, 80);
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
   const sort = artSort(searchParams.sort);
-  const showAi = showAiArt();
+  const showAi = await showAiArt();
   const [{ art, total, pages }, artists, cities] = q
     ? await Promise.all([getArt({ q, page, sort, showAi }), page === 1 ? getArtists({ q, pieces: 0, take: 12 }) : Promise.resolve([]), getCities()])
     : [{ art: [], total: 0, pages: 1 }, [], await getCities()];
-  const popular = q ? [] : (await getArt({ perPage: 8, showAi })).art;
+  // Newest prints: on the empty search page, and under a search that found nothing.
+  const popular = q && (art.length || page > 1) ? [] : (await getArt({ perPage: 8, showAi })).art;
   const matchCities = q ? cities.filter((c) => c.name.toLowerCase().includes(q.toLowerCase())) : [];
 
   return (
@@ -38,13 +40,6 @@ export default async function SearchPage({ searchParams }: { searchParams: Recor
             <button type="submit" className="btn btn-blue shrink-0">Search</button>
           </div>
         </form>
-
-        {!q && popular.length > 0 && (
-          <section className="mt-12" aria-labelledby="popular-h">
-            <h2 id="popular-h" className="t-section mb-4">Newest prints</h2>
-            <ArtGrid art={popular} />
-          </section>
-        )}
 
         {(artists.length > 0 || matchCities.length > 0) && (
           <section className="mt-10" aria-label="Artists and neighborhoods">
@@ -90,6 +85,13 @@ export default async function SearchPage({ searchParams }: { searchParams: Recor
                 <Link href="/art" className="btn btn-ghost">Browse all art</Link>
               </EmptyCanvas>
             )}
+          </section>
+        )}
+
+        {popular.length > 0 && (
+          <section className="mt-12" aria-labelledby="popular-h">
+            <h2 id="popular-h" className="t-section mb-4">Newest prints</h2>
+            <ArtGrid art={popular} />
           </section>
         )}
       </div>

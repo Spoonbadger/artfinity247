@@ -14,7 +14,8 @@ import PrintSlipButton from "./PrintSlipButton";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Packing slip" };
 
-export default async function PackingSlipPage({ params }: { params: { id: string } }) {
+export default async function PackingSlipPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await adminOrRedirect(`/admin/orders/${params.id}/slip`);
   const order = await prisma.order.findUnique({
     where: { id: params.id },

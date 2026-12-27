@@ -10,7 +10,10 @@ import { SignInForm } from "@/components/collector/CollectorActions";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your orders", description: "See your Artfinity orders, followed artists and wishlist. No password: we email you a link." };
 
-export default async function CollectorSignIn({ searchParams }: { searchParams: { next?: string; email?: string; deleted?: string } }) {
+export default async function CollectorSignIn(
+  props: { searchParams: Promise<{ next?: string; email?: string; deleted?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const next = safeNext(searchParams.next);
   if (await getCollector()) redirect(next);
   const rewards = await rewardSettings();

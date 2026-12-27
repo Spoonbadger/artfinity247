@@ -14,7 +14,8 @@
 //
 // State lives on the order (no extra columns):
 //   printerSentAt  when the last work order went out automatically
-//   printerRef     "<provider>:<ref>" after a send ("prodigi:ord_123" for Prodigi), "sending:<ms>" while one is in flight, "failed: <reason>" after a failure
+//   printerRef     "<provider>:<ref>" after a send ("prodigi:ord_123" for Prodigi), "sending:<ms>" while one is in flight, "failed: <reason>" after a failure,
+//                  "held: <reason>" when it waits for an admin (an oversold edition, lib/checkoutOrder.ts): never sent automatically
 //   sentToPrinter  set true on a successful send (the same flag the manual toggle sets)
 //
 // The lab can't log in, so the email carries signed links that expire after LINK_DAYS: the original file per print
@@ -193,7 +194,7 @@ export function workOrderText(wo: WorkOrder): { subject: string; text: string } 
   if (wo.parcelNotes.length) {
     lines.push("");
     lines.push("PARCEL NOTE: print this and put it in the parcel");
-    for (const n of wo.parcelNotes) lines.push(`"${n.body.trim()}"\n— ${n.artist}`);
+    for (const n of wo.parcelNotes) lines.push(`"${n.body.trim()}"\n${n.artist}`);
   }
   lines.push("");
   lines.push(`Packing slip: ${wo.slipUrl}`);
@@ -299,17 +300,21 @@ export const printerAuto = () => activeProvider() !== null;
 
 // ---------- Sending ----------
 
-export type PrinterState = { status: "none" | "sending" | "sent" | "failed"; at: string | null; error: string | null };
+export type PrinterState = { status: "none" | "sending" | "sent" | "failed" | "held"; at: string | null; error: string | null };
 
 const STUCK_MS = 5 * 60_000;
 
 const sendingSince = (ref: string) => Number(ref.split(":")[1]) || 0;
+
+/** Kept back from the lab until an admin sends it by hand. */
+export const isHeld = (ref: string | null | undefined) => !!ref?.startsWith("held");
 
 /** What admin orders shows for the automatic send. A send stuck "sending" for 5 minutes counts as failed. */
 export function printerState(o: { printerSentAt: Date | null; printerRef: string | null }, now = Date.now()): PrinterState {
   const at = o.printerSentAt ? o.printerSentAt.toISOString() : null;
   const ref = o.printerRef || "";
   if (ref.startsWith("failed")) return { status: "failed", at, error: ref.replace(/^failed:\s*/, "") || "Unknown error" };
+  if (isHeld(ref)) return { status: "held", at, error: ref.replace(/^held:\s*/, "") };
   if (ref.startsWith("sending")) {
     return now - sendingSince(ref) > STUCK_MS ? { status: "failed", at, error: "The send didn't finish." } : { status: "sending", at, error: null };
   }

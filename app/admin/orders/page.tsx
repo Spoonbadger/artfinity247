@@ -18,7 +18,8 @@ export const metadata: Metadata = { title: "Orders" };
 
 const FILTERS: Record<string, Filter> = { print: "print", ship: "ship", shipped: "done", done: "done" };
 
-export default async function AdminOrdersPage({ searchParams }: { searchParams: { month?: string; filter?: string } }) {
+export default async function AdminOrdersPage(props: { searchParams: Promise<{ month?: string; filter?: string }> }) {
+  const searchParams = await props.searchParams;
   const admin = await adminRoleOrRedirect("/admin/orders");
   const monthRows = await prisma.$queryRaw<{ m: string }[]>`
     SELECT DISTINCT to_char("createdAt" AT TIME ZONE 'UTC', 'YYYY-MM') AS m FROM "Order" ORDER BY m DESC`;

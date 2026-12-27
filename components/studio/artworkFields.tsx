@@ -23,7 +23,7 @@ export const SIZES: SizeKey[] = ["small", "medium", "large", "xl"];
 export const FIELD: Record<SizeKey, "markupSmall" | "markupMedium" | "markupLarge" | "markupXl"> = {
   small: "markupSmall", medium: "markupMedium", large: "markupLarge", xl: "markupXl",
 };
-export const REVIEW_NOTE = "In review — usually within a day";
+export const REVIEW_NOTE = "In review, usually within a day";
 export const TOO_SMALL = "This file is too small to print well. Try the original photo or a bigger scan.";
 
 export type Prices = Record<SizeKey, string>;

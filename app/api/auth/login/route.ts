@@ -1,24 +1,33 @@
 import { prisma } from "@/lib/prisma";
-import { rateLimit } from "@/lib/rateLimit";
+import { clearRateLimit, loginFailKey, rateLimitAsync } from "@/lib/rateLimit";
 import { compare } from "bcryptjs";
 import { signAuthToken } from "@/lib/auth";
 import { NextResponse } from "next/server";
-import { deviceCookie, recordDeviceSignal } from "@/lib/referrals";
+import { deviceCookie, isKnownDevice, recordDeviceSignal } from "@/lib/referrals";
 export const runtime = "nodejs"
 
 export const dynamic = "force-dynamic"
+
+// One answer for an unknown email, a wrong password and an account with no password (made with Google, Apple, ...),
+// so the form can't be used to find out who has a page. "Forgot password" emails the right next step in every case.
+const BAD_LOGIN = "That email and password don't match. If you signed up with Google or another account, use its button instead."
+// Compared against when there's no password to check, so those answers take as long as a wrong password.
+const NO_PASSWORD_HASH = "$2b$10$ArmuabefBbMMlm0LYyJ7jOOWue5KD6r6GvRXNGKqy.8pBzui0g186"
+// Wrong passwords per email, across every IP: 10 in 15 minutes.
+const FAILS = 10
+const FAIL_WINDOW_MS = 15 * 60_000
 
 export async function POST(req: Request) {
   try {
     const rawIp = req.headers.get("x-forwarded-for");
     const ip = rawIp?.split(",")[0]?.trim() || "unknown";
-    if (!rateLimit(ip)) {
+    if (!(await rateLimitAsync(`login:${ip}`))) {
       return NextResponse.json({ error: "Too many tries. Wait a minute and try again.", code: "rate_limited" }, { status: 429 });
     }
 
 
     const { email, password, remember = false } = await req.json();
-    const emailTrim = (email || "").trim();
+    const emailTrim = String(email || "").trim();
 
     if (!emailTrim || !password) {
       return NextResponse.json({ error: "Enter your email and password.", code: "missing_fields" }, { status: 400 });
@@ -29,23 +38,23 @@ export async function POST(req: Request) {
       where: { email: { equals: emailTrim, mode: "insensitive" } },
     });
 
-    if (!artist) {
-      return NextResponse.json({ error: "No account with that email.", code: "user_not_found" }, { status: 401 });
+    // Counted before the password is checked (parallel guesses can't slip past) and cleared by a good login. Someone else
+    // using up the tries doesn't lock the owner out of a browser they've logged in with before: that has its own count.
+    let failKey = loginFailKey(emailTrim);
+    let allowed = await rateLimitAsync(failKey, FAILS, FAIL_WINDOW_MS);
+    if (!allowed && artist && (await isKnownDevice(artist.id, req))) {
+      failKey = `${failKey}:known-device`;
+      allowed = await rateLimitAsync(failKey, FAILS, FAIL_WINDOW_MS);
+    }
+    if (!allowed) {
+      return NextResponse.json({ error: "Too many tries with that email. Wait 15 minutes and try again.", code: "rate_limited" }, { status: 429 });
     }
 
-    // Made with Google/Apple/...: there's no password to check. Say which button to use (or how to add a password).
-    if (!artist.password) {
-      const providers = await prisma.oAuthAccount.findMany({ where: { artistId: artist.id }, select: { provider: true } });
-      return NextResponse.json(
-        { error: "This account signs in with a connected account, not a password.", code: "social_only", providers: providers.map((p) => p.provider) },
-        { status: 401 },
-      );
+    const isValid = await compare(String(password), artist?.password || NO_PASSWORD_HASH);
+    if (!artist?.password || !isValid) {
+      return NextResponse.json({ error: BAD_LOGIN, code: "bad_credentials" }, { status: 401 });
     }
-
-    const isValid = await compare(password, artist.password);
-    if (!isValid) {
-      return NextResponse.json({ error: "That password doesn't match.", code: "bad_password" }, { status: 401 });
-    }
+    await clearRateLimit(failKey);
 
     if (artist.closedAt) {
       return NextResponse.json({ error: "This account is closed. Message us to reopen it.", code: "account_closed" }, { status: 403 });

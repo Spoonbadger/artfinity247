@@ -52,7 +52,7 @@ export const DEFAULT_TEMPLATES: Record<EmailKind, { subject: string; body: strin
     body:
       "Hi {buyer_first_name},\n\n" +
       "Your print of {artwork_title} was delivered. We hope it looks great on your wall.\n\n" +
-      "Something not right? Reply to this email and we will make it right.",
+      "Something not right? Reply with a photo within 7 days and we will take a look.",
   },
   thank_you: {
     subject: "A thank-you from {artist_name}",

@@ -23,7 +23,7 @@ export default async function StudioLayout({ children }: { children: ReactNode }
   const artist = await requireArtist();
   const [plan, billing] = await Promise.all([getArtistPlan(artist.id), getBillingState(artist.id).catch(() => null)]);
   // A painting scan we confirmed that's waiting for payment (app/studio/scanning has its own pay button).
-  const scanToPay = !PAINTING_SCANS || currentPath().startsWith("/studio/scanning")
+  const scanToPay = !PAINTING_SCANS || (await currentPath()).startsWith("/studio/scanning")
     ? null
     : await prisma.scanBooking.findFirst({ where: { artistId: artist.id, status: "confirmed", priceCents: { gt: 0 } }, orderBy: { confirmedAt: "desc" }, select: { id: true, priceCents: true, scheduledFor: true } }).catch(() => null);
   return (

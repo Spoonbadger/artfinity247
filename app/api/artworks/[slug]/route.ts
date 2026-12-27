@@ -1,15 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from "@/lib/prisma";
 import { activeUserGuard, getUserFromCookie } from '@/lib/auth'
-import cloudinary from '@/lib/cloudinary'
+import { deleteArtwork, isDeletedArt } from '@/lib/artworkDelete'
 
 export const dynamic = "force-dynamic"
 export const dynamicParams = true
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { slug: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
 
   try {
     const artwork = await prisma.artwork.findUnique({
@@ -59,10 +57,8 @@ export async function GET(
 }
 
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { slug: string } } // keeps same route file
-) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const { user, denied } = await activeUserGuard("Log in to keep going."); // signed in, not paused or closed
   if (denied) return denied;
 
@@ -76,16 +72,17 @@ export async function DELETE(
     // resolve the artwork by id or slug
     const artwork = await prisma.artwork.findUnique({
       where: looksLikeId ? { id: idOrSlug } : { slug: idOrSlug },
-      select: { id: true, artistId: true },
+      select: { id: true, artistId: true, flaggedReason: true },
     });
 
-    if (!artwork) return NextResponse.json({ error: "We couldn't find that piece. It may already be deleted.", code: "art_not_found" }, { status: 404 });
+    if (!artwork || isDeletedArt(artwork.flaggedReason)) return NextResponse.json({ error: "We couldn't find that piece. It may already be deleted.", code: "art_not_found" }, { status: 404 });
 
     if (String(artwork.artistId) !== String(user.id)) {
       return NextResponse.json({ error: "Only the artist can delete this piece.", code: "not_your_art" }, { status: 403 });
     }
 
-    await prisma.artwork.delete({ where: { id: artwork.id } });
+    // A piece with orders is archived, not deleted, so its sales and unpaid earnings stay (lib/artworkDelete.ts).
+    await deleteArtwork(prisma, artwork.id, "artist");
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (err) {

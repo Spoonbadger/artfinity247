@@ -20,7 +20,7 @@ import { pct } from "@/lib/plans";
 import { artistSplitNow, requireArtist, firstName, getSales, getArtworks, dayKey, serverGreeting, timeAgo, SIZE_LABEL, STUDIO_TZ, usd } from "./_lib/data";
 import { PAINTING_SCANS } from "@/lib/features";
 import StudioWelcome from "@/components/studio/StudioWelcome";
-import { STUDIO_SECTIONS, yourTools } from "@/components/studio/StudioNav";
+import { STUDIO_SECTIONS, yourTools } from "@/components/studio/studioNavItems";
 import { parseGoals } from "@/lib/studioGoals";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +49,8 @@ function dayHeading(d: Date, now: Date) {
 
 const plural = (n: number, one: string, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
-export default async function StudioHome({ searchParams }: { searchParams: { setup?: string } }) {
+export default async function StudioHome(props: { searchParams: Promise<{ setup?: string }> }) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio");
   // First visit (or "Change" in the sidebar): one question that picks the tools in the sidebar.
   if (!artist.onboardedAt || searchParams.setup === "1") {

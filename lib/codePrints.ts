@@ -89,7 +89,7 @@ export async function checkoutSession(order: { id: string; email: string; items:
   const p = cleanPricing(order.pricing);
   const line_items: Stripe.Checkout.SessionCreateParams.LineItem[] = FORMAT_ORDER.filter((f) => counts[f]).map((f) => ({
     quantity: counts[f]!,
-    price_data: { currency: "usd", unit_amount: p.unit[f], product_data: { name: `Printed QR codes — ${FORMATS[f].name}`, description: "Laminated, pre-cut and mailed to you. At cost." } },
+    price_data: { currency: "usd", unit_amount: p.unit[f], product_data: { name: `Printed QR codes: ${FORMATS[f].name}`, description: "Laminated, pre-cut and mailed to you. At cost." } },
   }));
   if (order.handlingCents > 0) line_items.push({ quantity: 1, price_data: { currency: "usd", unit_amount: order.handlingCents, product_data: { name: "Handling (at cost)" } } });
   const no = codeOrderNumber(order.id);

@@ -11,7 +11,8 @@ import VenueStatementEmail from "@/emails/VenueStatementEmail";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { denied } = await adminRoleGuard("view");
   if (denied) return denied;
   const month = req.nextUrl.searchParams.get("month");
@@ -27,7 +28,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   });
 }
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, denied } = await adminRoleGuard("money");
   if (denied) return denied;
   const body = (await req.json().catch(() => null)) as { month?: unknown } | null;

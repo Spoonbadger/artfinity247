@@ -128,7 +128,7 @@ A piece can be in more than one collection.
     section,
     audience: "artist",
     title: "Bulk prints at cost for markets",
-    summary: `Order your own prints at cost to sell in person, plus a ${BULK_FEE} handling fee per order. Bigger orders get a discount: ${BULK_TIER_TEXT}.`,
+    summary: `Order your own prints at cost to sell in person, plus a handling fee per order, from ${BULK_FEE}.${BULK_TIER_TEXT ? ` Bigger orders get a discount: ${BULK_TIER_TEXT}.` : ""}`,
     link: { href: "/studio/bulk", label: "Open Bulk prints" },
     related: ["hanging-codes", "limited-editions", "price-guidance"],
     body: `
@@ -137,8 +137,8 @@ Selling at the Brooklyn Flea, Smorgasburg or a holiday market? Order a stack of 
 ## Prices
 ${BULK_TABLE}
 
-- **Handling:** ${BULK_FEE} once per order. Shipping is included.
-- **Volume discount:** ${BULK_TIER_TEXT}, taken off the print cost.
+- **Handling:** from ${BULK_FEE} once per order. On bigger orders it goes up to cover the card fee. Shipping is included.${BULK_TIER_TEXT ? `
+- **Volume discount:** ${BULK_TIER_TEXT}, taken off the print cost.` : ""}
 
 The order page shows your total, the cost per print all in, and what you keep at the price you plan to charge.
 

@@ -11,7 +11,7 @@ import EditionBadge from "@/components/art/EditionBadge";
 import QtyInput from "@/components/bulk/QtyInput";
 import type { Edition } from "@/lib/editionFormat";
 import {
-  BULK_HANDLING_FEE_CENTS, BULK_MAX_LINES, BULK_MAX_PER_LINE, BULK_SIZES, BULK_SIZE_LABEL, BULK_TIERS,
+  BULK_HANDLING_FEE_CENTS, BULK_MAX_LINES, BULK_MAX_PER_LINE, BULK_SIZES, BULK_SIZE_LABEL, BULK_TIERS_ON,
   bulkQuote, bulkUnitCost, nextBulkTier,
 } from "@/lib/bulk";
 import type { PrintSize } from "@/lib/revenue";
@@ -290,16 +290,16 @@ export default function BulkOrder({ arts, past, placedId, defaultName, tax = "ad
             rows={[
               { label: `${quote.prints} ${quote.prints === 1 ? "print" : "prints"}`, cents: quote.subtotal },
               ...(quote.discount > 0 ? [{ label: <><span className="rounded-full bg-sticker px-2 py-0.5 text-[13px] font-bold text-ink">{quote.discountPct}% off</span> volume</>, cents: -quote.discount }] : []),
-              { label: "Handling, shipping included", cents: quote.handling || (lines.length ? BULK_HANDLING_FEE_CENTS : 0) },
+              { label: "Handling and card fee, shipping included", cents: quote.handling || (lines.length ? BULK_HANDLING_FEE_CENTS : 0) },
             ]}
             tax={tax}
             totalCents={quote.total}
             footer={quote.prints > 0 ? <span className="num flex justify-between gap-3"><span>Each, all in</span><span>{usd(quote.perPrint)}</span></span> : undefined}
           >
             {/* Volume tiers */}
-            <div className="grid gap-1.5" aria-label="Volume discounts">
+            {BULK_TIERS_ON.length > 0 && <div className="grid gap-1.5" aria-label="Volume discounts">
               <div className="flex gap-1.5">
-                {[...BULK_TIERS].sort((a, b) => a.min - b.min).map((t) => {
+                {[...BULK_TIERS_ON].sort((a, b) => a.min - b.min).map((t) => {
                   const on = quote.prints >= t.min;
                   return (
                     <span key={t.min} className={cn("num flex items-center gap-1 rounded-full border-[1.5px] px-2.5 py-1 text-[13px] font-bold", on ? "border-ink bg-sticker" : "border-line text-ink-2")}>
@@ -309,7 +309,7 @@ export default function BulkOrder({ arts, past, placedId, defaultName, tax = "ad
                 })}
               </div>
               {next && quote.prints > 0 && <p className="t-small">Add {next.more} more for {next.pct}% off.</p>}
-            </div>
+            </div>}
           </PaymentSummary>
 
           {/* Margin calculator */}

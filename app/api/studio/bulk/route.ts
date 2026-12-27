@@ -114,7 +114,7 @@ export async function POST(req: Request) {
           tax_behavior: "exclusive",
           product_data: {
             tax_code: TAX_CODE,
-            name: `Print — ${l.art.title}, ${BULK_SIZE_LABEL[l.size].name} ${BULK_SIZE_LABEL[l.size].inches} in${l.framed ? ", framed" : ""}`,
+            name: `Print: ${l.art.title}, ${BULK_SIZE_LABEL[l.size].name} ${BULK_SIZE_LABEL[l.size].inches} in${l.framed ? ", framed" : ""}`,
             description: "Bulk print at cost. Doesn't count as a sale.",
             images: l.art.imageUrl ? [/^https?:\/\//.test(l.art.imageUrl) ? l.art.imageUrl : `${base}${l.art.imageUrl.startsWith("/") ? "" : "/"}${l.art.imageUrl}`] : [],
             metadata: {
@@ -132,7 +132,7 @@ export async function POST(req: Request) {
         },
       })),
       // The handling fee rides as the shipping rate, so no extra line item reaches the webhook.
-      shipping_options: [{ shipping_rate_data: { display_name: "Handling, US shipping included", fixed_amount: { amount: quote.handling, currency: "usd" }, type: "fixed_amount", tax_behavior: "exclusive" } }],
+      shipping_options: [{ shipping_rate_data: { display_name: "Handling and card fee, US shipping included", fixed_amount: { amount: quote.handling, currency: "usd" }, type: "fixed_amount", tax_behavior: "exclusive" } }],
       automatic_tax: { enabled: TAX_ENABLED },
       metadata: { kind: "bulk", orderId, bulkArtistId: artist.id, buyerEmail: artist.email, shipName: ship.name, shipAddress, tags: body?.tags ? "yes" : "" },
       success_url: `${base}/studio/bulk?session_id={CHECKOUT_SESSION_ID}`,

@@ -7,8 +7,8 @@ import type { Layout } from "./theme";
 import WishlistHeart from "@/components/collector/WishlistHeart";
 
 /** The artist's approved work: 2 columns on phones, 3 on desktop. Each piece links to its buy page. */
-export default function WorkGrid({ works, isOwner }: { works: ArtistWork[]; isOwner?: boolean }) {
-  if (works.length === 0) return <EmptyWall isOwner={isOwner} />;
+export default function WorkGrid({ works, isOwner, inReview }: { works: ArtistWork[]; isOwner?: boolean; inReview?: number }) {
+  if (works.length === 0) return <EmptyWall isOwner={isOwner} inReview={inReview} />;
 
   const topSold = Math.max(...works.map((w) => w.sold));
 
@@ -48,19 +48,21 @@ export default function WorkGrid({ works, isOwner }: { works: ArtistWork[]; isOw
   );
 }
 
-function EmptyWall({ isOwner }: { isOwner?: boolean }) {
+function EmptyWall({ isOwner, inReview = 0 }: { isOwner?: boolean; inReview?: number }) {
   return (
     <div className="grid justify-items-start gap-3 rounded-2xl border border-dashed border-line bg-wall/60 p-8">
       <span className="paint-dab h-6 w-6" style={{ ["--dab" as string]: "var(--accent, var(--af-sticker))" }} />
-      <p className="text-[17px] font-semibold text-ink">{isOwner ? "Your page is live — add your first piece" : "New work coming soon."}</p>
+      <p className="text-[17px] font-semibold text-ink">{isOwner && inReview ? `${inReview === 1 ? "Your piece is" : `Your ${inReview} pieces are`} in review` : isOwner ? "Your page is live. Add your first piece." : "New work coming soon."}</p>
       <p className="max-w-[52ch] text-[14px] text-ink-2">
-        {isOwner
+        {isOwner && inReview
+          ? "Only you see this note. We check new art, usually within a day, and email you when it hangs here."
+          : isOwner
           ? "Only you see this note. Each piece you add hangs here, ready to order as a print, with a QR code you can print right after."
           : "This artist is getting their wall ready. Follow to hear when the first piece goes up."}
       </p>
       {isOwner ? (
         <Link href="/studio/art/new" className="btn btn-blue btn-sm">
-          Add your first piece
+          {inReview ? "Add another piece" : "Add your first piece"}
         </Link>
       ) : (
         <Link href="/art" className="text-[14px] font-semibold text-ink underline underline-offset-4">
@@ -74,8 +76,8 @@ function EmptyWall({ isOwner }: { isOwner?: boolean }) {
 const hrefFor = (w: ArtistWork) => w.href;
 
 /** One big column: each piece uncropped on a patch of wall, title and price under it. */
-export function WorkSingle({ works, isOwner }: { works: ArtistWork[]; isOwner?: boolean }) {
-  if (works.length === 0) return <EmptyWall isOwner={isOwner} />;
+export function WorkSingle({ works, isOwner, inReview }: { works: ArtistWork[]; isOwner?: boolean; inReview?: number }) {
+  if (works.length === 0) return <EmptyWall isOwner={isOwner} inReview={inReview} />;
   return (
     <ul className="art-grid mx-auto grid max-w-[760px] gap-10 sm:gap-14">
       {works.map((w, i) => (
@@ -120,8 +122,8 @@ function salonSpans(n: number) {
 }
 
 /** Salon wall: mixed sizes hung edge to edge on a wall-colored ground. */
-export function WorkSalon({ works, isOwner }: { works: ArtistWork[]; isOwner?: boolean }) {
-  if (works.length === 0) return <EmptyWall isOwner={isOwner} />;
+export function WorkSalon({ works, isOwner, inReview }: { works: ArtistWork[]; isOwner?: boolean; inReview?: number }) {
+  if (works.length === 0) return <EmptyWall isOwner={isOwner} inReview={inReview} />;
   const spans = salonSpans(works.length);
   return (
     <div className="rounded-lg bg-[#ebe7de] p-3 shadow-[inset_0_2px_12px_rgba(21,22,27,.06)] sm:p-6">
@@ -179,7 +181,7 @@ export function PinnedRow({ works }: { works: ArtistWork[] }) {
 }
 
 /** The Work tab for a page theme: pinned pieces first, then the rest in the chosen layout. */
-export function WorkLayout({ works, layout, pinned, isOwner }: { works: ArtistWork[]; layout: Layout; pinned: string[]; isOwner?: boolean }) {
+export function WorkLayout({ works, layout, pinned, isOwner, inReview }: { works: ArtistWork[]; layout: Layout; pinned: string[]; isOwner?: boolean; inReview?: number }) {
   const pins = pinned.map((id) => works.find((w) => w.id === id)).filter((w): w is ArtistWork => !!w);
   const pinSet = new Set(pins.map((w) => w.id));
   const rest = works.filter((w) => !pinSet.has(w.id));
@@ -187,7 +189,7 @@ export function WorkLayout({ works, layout, pinned, isOwner }: { works: ArtistWo
   return (
     <>
       <PinnedRow works={pins} />
-      {(rest.length > 0 || pins.length === 0) && <Body works={rest} isOwner={isOwner} />}
+      {(rest.length > 0 || pins.length === 0) && <Body works={rest} isOwner={isOwner} inReview={inReview} />}
     </>
   );
 }

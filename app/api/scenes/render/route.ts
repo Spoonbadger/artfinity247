@@ -45,7 +45,7 @@ export async function GET(req: Request) {
     "Content-Type": "image/jpeg",
     ETag: etag,
     // URLs carry the catalog rev; art changes change the ETag
-    "Cache-Control": "public, max-age=3600, stale-while-revalidate=604800",
+    "Cache-Control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=604800",
     "X-Scene-Variant": hit.variant.id,
   };
   if (req.headers.get("if-none-match") === etag) return new NextResponse(null, { status: 304, headers });

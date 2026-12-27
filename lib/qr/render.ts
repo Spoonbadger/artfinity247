@@ -36,10 +36,13 @@ export function qrMatrix(text: string, ec: EcLevel = "M"): boolean[][] {
 
 const inFinder = (r: number, c: number, n: number) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
 const inAlign = (r: number, c: number, n: number) => { if (n < 25 || n > 41) return false; const a = n - 7; return Math.abs(r - a) <= 2 && Math.abs(c - a) <= 2; };
+/** Two or three decimals are plenty on a grid of whole modules; raw floats doubled the size of every code. */
+const r3 = (v: number) => +v.toFixed(3);
 function rr(x: number, y: number, w: number, h: number, r: number) {
-  r = Math.min(r, w / 2, h / 2);
+  r = r3(Math.min(r, w / 2, h / 2));
+  [x, y, w, h] = [r3(x), r3(y), r3(w), r3(h)];
   if (!r) return `M${x} ${y}h${w}v${h}h${-w}Z`;
-  return `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
+  return `M${r3(x + r)} ${y}h${r3(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${r3(h - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${r}h${r3(-(w - 2 * r))}a${r} ${r} 0 0 1 ${-r} ${-r}v${r3(-(h - 2 * r))}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
 }
 
 // Alignment pattern centres by version (ISO/IEC 18004, Annex E). Used with the logo on, where level H
@@ -91,7 +94,7 @@ export function qrSVG(text: string, opts: QrOptions = {}): string {
     const x = c + q, y = r + q;
     switch (o.dots) {
       case "rounded": d += rr(x + 0.06, y + 0.06, 0.88, 0.88, 0.3); break;
-      case "dots": d += `M${x + 0.5} ${y + 0.04}a.46 .46 0 1 1 0 .92a.46 .46 0 1 1 0-.92Z`; break;
+      case "dots": d += `M${x + 0.5} ${r3(y + 0.04)}a.46 .46 0 1 1 0 .92a.46 .46 0 1 1 0-.92Z`; break;
       case "diamond": d += `M${x + 0.5} ${y}L${x + 1} ${y + 0.5}L${x + 0.5} ${y + 1}L${x} ${y + 0.5}Z`; break;
       case "liquid":
         d += `M${x + 0.5} ${y}a.5 .5 0 1 1 0 1a.5 .5 0 1 1 0-1Z`;

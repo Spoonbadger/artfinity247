@@ -1,10 +1,10 @@
 // The `?next=` hand-off used by the Studio and admin gates.
 
-/** A same-site path we can safely send someone to after logging in, or null. */
+/** A same-site path (no //host, backslashes, tabs or other control characters browsers drop) we can safely send someone to after logging in, or null. */
 export function safeNext(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const v = raw.trim();
-  if (!v.startsWith("/") || v.startsWith("//") || v.includes("\\") || /[\r\n\t]/.test(v)) return null;
+  if (!v.startsWith("/") || v.startsWith("//") || /[\\\u0000-\u001f\u007f]/.test(v)) return null;
   return v;
 }
 

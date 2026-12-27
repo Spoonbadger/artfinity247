@@ -1,5 +1,7 @@
 "use client";
 
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { REJECT_REASONS, isAdminReject, rejectTag, type RejectCode } from "@/lib/rejectReasons";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -155,6 +157,34 @@ function Decision({ d }: { d: StoredArtworkDecision }) {
   );
 }
 
+/** Why, in one tap. The artist is emailed this reason and what to do about it. */
+function RejectDialog({ title, onClose, onReject }: { title: string; onClose: () => void; onReject: (reason: RejectCode) => void }) {
+  const [reason, setReason] = useState<RejectCode | null>(null);
+  const picked = REJECT_REASONS.find((r) => r.code === reason);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-[460px]">
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>It comes off the artist&apos;s page and they get an email saying why.</DialogDescription>
+        <fieldset className="grid gap-0.5">
+          <legend className="sr-only">Reason</legend>
+          {REJECT_REASONS.map((r) => (
+            <label key={r.code} className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-md px-2 text-[15px] font-semibold hover:bg-wall">
+              <input type="radio" name="reject-reason" checked={reason === r.code} onChange={() => setReason(r.code)} className="h-4 w-4 accent-[var(--af-ink)]" />
+              {r.label}
+            </label>
+          ))}
+        </fieldset>
+        {picked && <p className="rounded-lg bg-wall px-3 py-2 text-[13.5px] text-ink-2">They read: {picked.artist} {picked.fix}</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="btn btn-ghost btn-sm">Cancel</button>
+          <button type="button" disabled={!reason} onClick={() => reason && onReject(reason)} className="btn btn-sm">Reject and email</button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** Approve buttons. When the check added labels: "Approve + keep labels", or "Approve" back to the artist's own labels. */
 function ApproveButtons({ a, busy, act }: { a: ModArtwork; busy: boolean; act: (a: ModArtwork, action: "approve" | "reject", labels?: "keep" | "artist") => void }) {
   if (!(a.status !== "APPROVED" || a.flaggedReason)) return null;
@@ -196,6 +226,8 @@ export default function ModerationList({ artworks: initial, tab }: { artworks: M
   const [items, setItems] = useState(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  /** Reject pressed: the reason dialog is open for one piece, or for everything ticked. */
+  const [rejecting, setRejecting] = useState<{ one?: ModArtwork; many?: boolean } | null>(null);
   const toggle = (id: string) => setSelected((prev) => {
     const next = new Set(prev);
     if (next.has(id)) next.delete(id); else next.add(id);
@@ -209,12 +241,13 @@ export default function ModerationList({ artworks: initial, tab }: { artworks: M
   );
   const picked = shown.filter((x) => selected.has(x.id));
 
-  const bulk = async (action: "approve" | "reject") => {
+  const bulk = async (action: "approve" | "reject", reason?: RejectCode) => {
     if (!picked.length) return;
-    if (!confirm(`${action === "approve" ? "Approve" : "Reject"} ${picked.length} piece${picked.length === 1 ? "" : "s"}?${action === "reject" ? " They come off the artists' pages." : " They go live now and each artist is emailed."}`)) return;
+    if (action === "reject" && !reason) return setRejecting({ many: true });
+    if (action === "approve" && !confirm(`Approve ${picked.length} piece${picked.length === 1 ? "" : "s"}? They go live now and each artist is emailed.`)) return;
     setBusy("bulk");
     try {
-      const r = await fetch("/api/admin/moderation/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: picked.map((x) => x.id), action }) });
+      const r = await fetch("/api/admin/moderation/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: picked.map((x) => x.id), action, reason }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "");
       const done = new Set<string>(d.done || []);
@@ -222,14 +255,14 @@ export default function ModerationList({ artworks: initial, tab }: { artworks: M
       setItems((prev) =>
         leavesTab(status)
           ? prev.filter((x) => !done.has(x.id))
-          : prev.map((x) => (done.has(x.id) ? { ...x, status, flaggedReason: action === "approve" ? null : "rejected_by_admin" } : x))
+          : prev.map((x) => (done.has(x.id) ? { ...x, status, flaggedReason: action === "approve" ? null : rejectTag(reason ?? "other") } : x))
       );
       setSelected(new Set());
       saved(`${done.size} ${action === "approve" ? "approved" : "rejected"}`);
-      if (d.failed?.length) failed(`${d.failed.length} didn't go through`, { retry: () => bulk(action) });
+      if (d.failed?.length) failed(`${d.failed.length} didn't go through`, { retry: () => bulk(action, reason) });
       router.refresh();
     } catch (e: any) {
-      failed(`Couldn't ${action}. ${e?.message || ""}`.trim(), { retry: () => bulk(action) });
+      failed(`Couldn't ${action}. ${e?.message || ""}`.trim(), { retry: () => bulk(action, reason) });
     } finally {
       setBusy(null);
     }
@@ -238,26 +271,26 @@ export default function ModerationList({ artworks: initial, tab }: { artworks: M
   const leavesTab = (status: ModArtwork["status"]) =>
     (tab === "queue") || (tab === "spot") || (tab === "rejected" && status !== "REJECTED") || (tab === "live" && status !== "APPROVED");
 
-  const act = async (a: ModArtwork, action: "approve" | "reject", labels?: "keep" | "artist") => {
-    if (action === "reject" && !confirm(`Reject "${a.title}"? It comes off ${a.artistName}'s page.`)) return;
+  const act = async (a: ModArtwork, action: "approve" | "reject", labels?: "keep" | "artist", reason?: RejectCode) => {
+    if (action === "reject" && !reason) return setRejecting({ one: a });
     setBusy(a.id);
     try {
       const r = await fetch(`/api/admin/moderation/artworks/${a.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, reason: action === "reject" ? "rejected_by_admin" : undefined, labels }),
+        body: JSON.stringify({ action, reason, labels }),
       });
       if (!r.ok) throw new Error(await r.text());
       const status = action === "approve" ? "APPROVED" : "REJECTED";
       setItems((prev) =>
         leavesTab(status)
           ? prev.filter((x) => x.id !== a.id)
-          : prev.map((x) => (x.id === a.id ? { ...x, status, flaggedReason: action === "approve" ? null : "rejected_by_admin", sensitive: labels === "artist" && a.autoCheck ? a.autoCheck.artistLabels : x.sensitive } : x))
+          : prev.map((x) => (x.id === a.id ? { ...x, status, flaggedReason: action === "approve" ? null : rejectTag(reason ?? "other"), sensitive: labels === "artist" && a.autoCheck ? a.autoCheck.artistLabels : x.sensitive } : x))
       );
       saved(action === "approve" ? `"${a.title}" is live${labels === "keep" ? ` with ${a.sensitive.join(", ")}` : labels === "artist" ? " without the added labels" : ""}` : `"${a.title}" rejected`);
       router.refresh();
     } catch (e: any) {
-      failed(`Couldn't ${action}. ${e?.message || ""}`.trim(), { retry: () => act(a, action, labels) });
+      failed(`Couldn't ${action}. ${e?.message || ""}`.trim(), { retry: () => act(a, action, labels, reason) });
     } finally {
       setBusy(null);
     }
@@ -301,6 +334,18 @@ export default function ModerationList({ artworks: initial, tab }: { artworks: M
   const allPicked = shown.length > 0 && picked.length === shown.length;
   return (
     <div className="grid min-w-0 gap-3">
+    {rejecting && (
+      <RejectDialog
+        title={rejecting.one ? `Reject “${rejecting.one.title}”?` : `Reject ${picked.length} piece${picked.length === 1 ? "" : "s"}?`}
+        onClose={() => setRejecting(null)}
+        onReject={(reason) => {
+          const { one } = rejecting;
+          setRejecting(null);
+          if (one) act(one, "reject", undefined, reason);
+          else bulk("reject", reason);
+        }}
+      />
+    )}
     <TableToolbar filters={t.filters} setFilter={t.setFilter} clear={t.clear} active={t.active} search="Title, artist or label" dates count={shown.length} total={items.length}>
       <SortSelect options={SORTS} sort={t.sort} onChange={t.setSort} />
       <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 text-[13.5px] font-semibold text-ink-2">
@@ -325,7 +370,7 @@ export default function ModerationList({ artworks: initial, tab }: { artworks: M
         const dup = a.duplicateOf && !("missing" in a.duplicateOf) ? a.duplicateOf : null;
         const flagged = a.duplicateOf
           ? (dup ? null : "possible duplicate of a piece that has since been deleted")
-          : a.flaggedReason && a.flaggedReason !== "rejected_by_admin"
+          : a.flaggedReason && !isAdminReject(a.flaggedReason)
             ? (autoReasonOf(a.flaggedReason) ? (a.autoCheck ? null : `image check found ${reasonText(autoReasonOf(a.flaggedReason))}`)
               : autoHoldCode(a.flaggedReason) ? (a.autoDecision ? null : trustReasonText({ code: autoHoldCode(a.flaggedReason)! }))
               : a.autoDecision?.source === "report" && /^(Report: |DMCA notice received)/.test(a.flaggedReason) ? null // the decision line says it

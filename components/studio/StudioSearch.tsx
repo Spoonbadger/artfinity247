@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { STUDIO_NAV } from "./StudioNav";
+import { STUDIO_NAV } from "./studioNavItems";
 
 type Hit = { kind: "page" | "art" | "collection"; id: string; title: string; sub: string; href: string };
 const KIND: Record<Hit["kind"], string> = { page: "Page", art: "Art", collection: "Collection" };

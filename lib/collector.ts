@@ -18,6 +18,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { cleanNext } from "@/lib/oauth/flow";
 import { emailEnabled, resend } from "@/lib/resend";
 import { SITE_URL } from "@/lib/urls";
 import { emailButton, emailH1, emailP, emailShell, escHtml } from "@/lib/emailShell";
@@ -44,9 +45,8 @@ const sessionKey = () => derivedKey("collector-session");
 
 /** Only same-site paths ("/collector", "/@maya/art/x"), never "//evil.com" or a full URL. */
 export function safeNext(raw: unknown, fallback = "/collector"): string {
-  const s = typeof raw === "string" ? raw.trim() : "";
-  if (!s.startsWith("/") || s.startsWith("//") || s.startsWith("/\\") || s.length > 300 || /[\r\n]/.test(s)) return fallback;
-  return s;
+  const s = typeof raw === "string" ? cleanNext(raw) : null;
+  return s && s.length <= 300 ? s : fallback;
 }
 
 // ---------- Magic link ----------
@@ -173,7 +173,7 @@ async function readSession(token: string | undefined): Promise<CollectorSession 
 }
 
 /** The signed-in collector, or null. One lookup per request. */
-export const getCollector = cache(async (): Promise<CollectorSession | null> => readSession(cookies().get(COLLECTOR_COOKIE)?.value));
+export const getCollector = cache(async (): Promise<CollectorSession | null> => readSession((await cookies()).get(COLLECTOR_COOKIE)?.value));
 
 /** For pages: the collector, or a redirect to sign-in that comes back to `next`. */
 export async function requireCollector(next = "/collector"): Promise<CollectorSession> {

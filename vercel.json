@@ -1,7 +1,7 @@
 {
   "buildCommand": "node scripts/vercel-build.mjs",
   "crons": [
-    { "path": "/api/cron/payouts", "schedule": "17 15 5 * *" },
+    { "path": "/api/cron/payouts", "schedule": "17 15 5-8 * *" },
     { "path": "/api/cron/admin-digest", "schedule": "7 12 * * *" },
     { "path": "/api/cron/work-order-retries", "schedule": "7 14 * * *" },
     { "path": "/api/cron/prodigi-sync", "schedule": "37 14 * * *" },

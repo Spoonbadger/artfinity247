@@ -11,7 +11,7 @@ import { resend } from "@/lib/resend";
 import { parseEvidence, readEvidence } from "@/components/artist/verification";
 import { raiseAlert } from "@/lib/alerts";
 import { verificationAlert } from "@/lib/alertBuilders";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { runAutoVerification } from "@/lib/trust/verification.server";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => null);
   // Each check fetches their site and may use a paid photo check: a few tries per 10 minutes.
-  if (!rateLimit(`verify:${user.id}`, 6, 10 * 60_000)) return NextResponse.json({ error: "That's a lot of tries. Wait a few minutes.", code: "rate_limited" }, { status: 429 });
+  if (!(await rateLimitAsync(`verify:${user.id}`, 6, 10 * 60_000))) return NextResponse.json({ error: "That's a lot of tries. Wait a few minutes.", code: "rate_limited" }, { status: 429 });
 
   if (body?.recheck === true) {
     const cur = await prisma.artist.findUnique({ where: { id: user.id }, select: { verification: true } });

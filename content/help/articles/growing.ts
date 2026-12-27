@@ -159,20 +159,21 @@ Months you earn work exactly like paid Infinity: sales made while it's active pa
     section,
     audience: "artist",
     title: "The Infinity plan",
-    summary: `Infinity is ${PRO_PRICE} a month, billed by card through Stripe. You get ${PRO_PCT} of the profit instead of ${FREE_PCT}, plus auto videos. Referral months are free and stack.`,
+    summary: `Infinity is ${PRO_PRICE} a month or $240 a year, billed by card through Stripe. You get ${PRO_PCT} of the profit instead of ${FREE_PCT}, plus auto videos. Referral months are free and stack.`,
     link: { href: "/studio/infinity", label: "Open Infinity" },
     related: ["referrals", "videos", "what-you-earn"],
     body: `
 ## What you get
 - **${PRO_PCT} of the profit** on every print, instead of ${FREE_PCT}
 - **Auto videos** in the share kit
-- **Automations** (coming soon): posting new pieces and drafting newsletters for you
+- **More QR code looks** in QR Studio
+- **Auto-posting** of new pieces (coming soon)
 - **Priority support**
 
 Everything else, including your page, QR codes, unlimited art, collections, editions and the links page, is free on both plans.
 
 ## Is it worth it?
-At ${PRO_PRICE} a month, it pays for itself after a handful of sales a month. The calculator on [Pricing](/pricing) and in [Infinity plan](/studio/infinity) shows where your break-even is.
+At ${PRO_PRICE} a month, it takes about 8 Medium prints a month with a $15 markup to pay for itself. The calculator on [Pricing](/pricing) and in [Infinity plan](/studio/infinity) shows where your break-even is.
 
 The "Does it pay for itself?" box in [Infinity plan](/studio/infinity) runs the same math on your own last 30 days of sales: the extra share Infinity would have paid you, against ${PRO_PRICE}.
 

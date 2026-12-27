@@ -85,7 +85,6 @@ export default async function DevelopersPage() {
     <div className="overflow-x-clip">
       {/* HERO */}
       <section className="relative border-b border-line">
-        <BrushStroke className="pointer-events-none absolute -right-20 top-16 hidden h-14 w-[380px] rotate-[-5deg] opacity-30 md:block" color="var(--af-scan)" />
         <div className="mx-auto grid max-w-[1240px] gap-8 px-4 pb-14 pt-10 sm:px-6 md:pt-14 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-14 lg:pb-20">
           <div className="min-w-0">
             <h1 className="display text-[54px] sm:text-[76px] lg:text-[88px]">
@@ -187,6 +186,7 @@ export default async function DevelopersPage() {
             <p><span className="text-ink-2">Auth </span><b>none</b></p>
             <p><span className="text-ink-2">CORS </span><b>any origin</b></p>
             <p><span className="text-ink-2">Methods </span><b>GET</b></p>
+            <p><span className="text-ink-2">OpenAPI </span><a href="/api/public/v1/openapi.json" className="font-bold text-ink underline underline-offset-4">openapi.json</a> <span className="text-ink-2">for Postman or a typed client</span></p>
           </div>
           {ex && (
             <div className="grid gap-10">

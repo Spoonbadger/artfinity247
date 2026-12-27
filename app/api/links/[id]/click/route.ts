@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|preview|embedly|whatsapp|telegram|discord|curl|wget/i;
 
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const id = String(params.id || "");
   const home = new URL("/", req.url);
   if (!/^[\w-]{6,40}$/.test(id)) return NextResponse.redirect(home, 302);

@@ -63,7 +63,7 @@ export default function VenueStatementEmail({
         </p>
       )}
       <p>Your venue page: <a href={pageUrl}>{pageUrl}</a></p>
-      <p style={{ marginTop: 16 }}>— Artfinity</p>
+      <p style={{ marginTop: 16 }}>Artfinity</p>
     </div>
   );
 }

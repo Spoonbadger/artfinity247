@@ -12,11 +12,10 @@ import SocialButtons, { OrDivider } from "./SocialButtons";
 import { OAUTH_ERROR_MESSAGES, PROVIDER_LABEL, isProviderId, type ProviderId } from "@/lib/oauth/meta";
 
 const MESSAGES: Record<string, string> = {
-  user_not_found: "No account with that email.",
-  bad_password: "That password doesn't match.",
+  bad_credentials: "That email and password don't match.",
   missing_fields: "Enter your email and password.",
-  account_closed: "This account is closed — contact us to reopen.",
-  account_suspended: "This account is paused — contact us.",
+  account_closed: "This account is closed. Contact us to reopen it.",
+  account_suspended: "This account is paused. Contact us.",
 };
 
 type LoginError = { text: string; link?: { label: string; href: string } };
@@ -68,16 +67,10 @@ export default function LoginForm({ providers = [] }: { providers?: ProviderId[]
         const code = data?.code as string | undefined;
         const typed = email.trim();
         const reset = withNext("/recover-password", next, { email: typed });
-        if (res.status === 429) setError({ text: "Too many tries. Wait a minute and try again.", link: { label: "Reset your password instead", href: reset } });
-        else if (code === "bad_password") setError({ text: MESSAGES.bad_password, link: { label: "Forgot it? Reset your password", href: reset } });
-        else if (code === "user_not_found") setError({ text: `${MESSAGES.user_not_found} Check the spelling, or make a page with it.`, link: { label: "Claim your page", href: withNext("/register", next) } });
-        else if (code === "social_only") {
-          const names = ((data?.providers as string[]) || []).filter(isProviderId).map((p) => PROVIDER_LABEL[p]);
-          setError(
-            names.length
-              ? { text: `This account logs in with ${names.join(" or ")}, not a password${providers.length ? ": use the button above" : ""}. Once you're in, you can add a password in Studio → My page.`, link: { label: `Can't use ${names[0]}? Contact us`, href: "/contact" } }
-              : { text: "This account has no password yet. We can email you a link to set one.", link: { label: "Email me a link", href: reset } },
-          );
+        if (res.status === 429) setError({ text: data?.error || "Too many tries. Wait a minute and try again.", link: { label: "Reset your password instead", href: reset } });
+        // Same words whether the email is unknown, the password is wrong or the page was made with Google and co.
+        else if (code === "bad_credentials") {
+          setError({ text: `${MESSAGES.bad_credentials}${providers.length ? " If you signed up with a button above, use that." : ""}`, link: { label: "Forgot it? Reset your password", href: reset } });
         } else if (code === "account_closed" || code === "account_suspended") setError(oauthError(code, typed));
         else setError({ text: data?.error || MESSAGES[code || ""] || "Couldn't log you in. Try again." });
         setBusy(false);

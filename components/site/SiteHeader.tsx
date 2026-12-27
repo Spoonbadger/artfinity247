@@ -148,9 +148,8 @@ function ArtistBand({ brand }: { brand: HeaderBrand }) {
             <FollowButton
               handle={brand.handle}
               firstName={firstName}
-              className="btn btn-sm min-h-[36px] px-4"
+              className="btn btn-ghost btn-sm min-h-[40px] bg-white px-4"
               doneClassName="btn-ghost bg-white"
-              idleStyle={{ background: "var(--accent)", borderColor: "var(--accent)", color: "var(--accent-ink)" }}
             />
           )}
         </div>
@@ -298,7 +297,7 @@ export default function SiteHeader({ brand = null, inPage = false }: { brand?: H
           </div>
         </form>
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
-          <Link href="/search" className="hidden h-11 w-11 place-items-center rounded-full text-ink hover:bg-wall md:grid xl:hidden" aria-label="Search">
+          <Link href="/search" className="grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-wall xl:hidden" aria-label="Search">
             <Search className="h-5 w-5" aria-hidden="true" />
           </Link>
           {cart}

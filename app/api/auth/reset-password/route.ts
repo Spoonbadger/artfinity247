@@ -4,7 +4,7 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { hash } from "bcryptjs";
 import { signAuthToken } from "@/lib/auth";
-import { rateLimit } from "@/lib/rateLimit";
+import { clearRateLimit, loginFailKey, rateLimitAsync } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic"
 
@@ -15,7 +15,7 @@ const schema = z.object({
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!rateLimit(`reset-password:${ip}`, process.env.NODE_ENV === "production" ? 10 : 300, 10 * 60_000)) {
+  if (!(await rateLimitAsync(`reset-password:${ip}`, process.env.NODE_ENV === "production" ? 10 : 300, 10 * 60_000))) {
     return NextResponse.json({ error: "Too many tries. Wait a few minutes, then try again.", code: "rate_limited" }, { status: 429 });
   }
   try {
@@ -43,17 +43,23 @@ export async function POST(req: Request) {
     // New password signs out every existing session (sessionVersion, lib/auth.ts). The link was emailed, so the
     // address is confirmed too.
     const a = await prisma.artist.findUnique({ where: { id: record.artistId }, select: { emailVerifiedAt: true } });
-    const updated = await prisma.artist.update({
-      where: { id: record.artistId },
-      data: {
-        password: hashedPw,
-        sessionVersion: { increment: 1 },
-        ...(a && !a.emailVerifiedAt ? { emailVerifiedAt: new Date(), emailVerifyToken: null } : {}),
-      },
+    const firstProof = !!a && !a.emailVerifiedAt;
+    const updated = await prisma.$transaction(async (tx) => {
+      // First proof of who owns this address: whoever made the page may not have, so any provider they connected goes
+      // too (same rule as a takeover in lib/oauth/account.ts).
+      if (firstProof) await tx.oAuthAccount.deleteMany({ where: { artistId: record.artistId } });
+      // one-time use: this token and any others still out there
+      await tx.passwordResetToken.deleteMany({ where: { artistId: record.artistId } });
+      return tx.artist.update({
+        where: { id: record.artistId },
+        data: {
+          password: hashedPw,
+          sessionVersion: { increment: 1 },
+          ...(firstProof ? { emailVerifiedAt: new Date(), emailVerifyToken: null } : {}),
+        },
+      });
     });
-
-    // one-time use: this token and any others still out there
-    await prisma.passwordResetToken.deleteMany({ where: { artistId: record.artistId } });
+    await clearRateLimit(loginFailKey(updated.email));
 
     // The emailed link proved who they are: sign this browser in (a session cookie, like an unticked "Remember me"),
     // so they land in the Studio instead of typing the new password straight back into the log-in form.

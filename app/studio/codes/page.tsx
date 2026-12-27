@@ -37,7 +37,8 @@ function printedText(c: CodeRow) {
   return p.method === "mail" ? `Printed by us, shipped ${d}` : `Printed ${d}`;
 }
 
-export default async function CodesPage({ searchParams }: { searchParams: { show?: string } }) {
+export default async function CodesPage(props: { searchParams: Promise<{ show?: string }> }) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/codes");
   const now = new Date();
   const codes = await getCodes(artist.id);

@@ -17,7 +17,8 @@ const fail = (err: unknown, what: string) => {
   return NextResponse.json({ error: "Something went wrong. Try again." }, { status: 500 });
 };
 
-export async function POST(req: NextRequest, { params }: { params: { itemId: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ itemId: string }> }) {
+  const params = await props.params;
   const { admin, denied } = await adminRoleGuard("orders");
   if (denied) return denied;
   const form = await req.formData().catch(() => null);
@@ -33,7 +34,8 @@ export async function POST(req: NextRequest, { params }: { params: { itemId: str
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { itemId: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ itemId: string }> }) {
+  const params = await props.params;
   const { admin, denied } = await adminRoleGuard("orders");
   if (denied) return denied;
   try {

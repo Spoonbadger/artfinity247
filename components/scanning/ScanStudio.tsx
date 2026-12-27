@@ -65,7 +65,7 @@ export default function ScanStudio({ enabled, arts, bookings, preselect, focus, 
   return (
     <div className="grid gap-8">
       {paid && paid.paidAt && (
-        <Problem tone="success" title={`Paid — you're booked for ${paid.scheduledFor ? dayLabel(paid.scheduledFor.slice(0, 10)) : "the confirmed date"}${paid.test ? " (test payment)" : ""}`} fix={{ label: "See next steps", onClick: () => focusEl(`booking-${paid.id}`) }}>
+        <Problem tone="success" title={`Paid. You're booked for ${paid.scheduledFor ? dayLabel(paid.scheduledFor.slice(0, 10)) : "the confirmed date"}${paid.test ? " (test payment)" : ""}`} fix={{ label: "See next steps", onClick: () => focusEl(`booking-${paid.id}`) }}>
           We emailed you the details. {paid.handoff === "pickup" ? "We'll come to you." : "Bring the paintings on the day."}
         </Problem>
       )}
@@ -420,13 +420,13 @@ function BookingCard({ b, settings, highlight, onBookAgain }: { b: ScanBookingVi
         };
       case "confirmed":
         return {
-          title: `Confirmed for ${date} — pay ${usd(b.priceCents ?? 0)} to lock it in`,
+          title: `Confirmed for ${date}. Pay ${usd(b.priceCents ?? 0)} to lock it in`,
           body: <>{where} Pay now and you&apos;re all set.</>,
           actions: (
             <PaymentSummary
               title={null}
               className="max-w-[420px] border border-line p-3 sm:p-4"
-              lines={[{ key: "scans", title: `Painting scans — ${n} ${n === 1 ? "painting" : "paintings"}`, detail: b.handoff === "pickup" ? "Pickup included" : "Drop-off in NYC", amountCents: b.priceCents ?? 0 }]}
+              lines={[{ key: "scans", title: `Painting scans: ${n} ${n === 1 ? "painting" : "paintings"}`, detail: b.handoff === "pickup" ? "Pickup included" : "Drop-off in NYC", amountCents: b.priceCents ?? 0 }]}
               tax={settings.testMode ? "test" : "none"}
               totalCents={b.priceCents ?? 0}
             >
@@ -438,19 +438,19 @@ function BookingCard({ b, settings, highlight, onBookAgain }: { b: ScanBookingVi
         return b.receivedAt
           ? { title: "We have your paintings", body: <>Scanning starts shortly. Files will be on your artworks within {settings.turnaroundDays} days, and the paintings come back within {settings.returnDays} days.</> }
           : {
-            title: b.handoff === "pickup" ? `Paid — we pick them up ${date}` : `Paid — drop them off ${date}`,
+            title: b.handoff === "pickup" ? `Paid. We pick them up ${date}` : `Paid. Drop them off ${date}`,
             body: <>{where} Take them out of their frames if you can, and wrap each one in paper or a sheet. We&apos;ll email you when they&apos;re with us.</>,
           };
       case "scanning":
         return { title: "Scanning now", body: <>Files go straight onto your artworks within {settings.turnaroundDays} days of drop-off. We&apos;ll email you the moment they&apos;re in.</> };
       case "delivered":
         return {
-          title: best ? `Your scans are in — you can now sell up to ${sizeInches(best)}` : "Your scans are in",
+          title: best ? `Your scans are in. You can now sell up to ${sizeInches(best)}` : "Your scans are in",
           body: <>The new files are on your artworks and buyers see the new sizes now. Your paintings come back within {settings.returnDays} days of drop-off.</>,
           actions: <><Link href="/studio/art" className="btn btn-blue">See my art</Link>{b.items.find((i) => i.slug) && <Link href={`/studio/qr?art=${b.items.find((i) => i.slug)!.slug}`} className="btn btn-ghost">Print a code</Link>}</>,
         };
       case "returned":
-        return { title: "All done — your paintings are back", body: <>Every scanned piece now prints sharp at its new sizes.</>, actions: onBookAgain && <button type="button" onClick={onBookAgain} className="btn btn-ghost">Book another scan</button> };
+        return { title: "All done. Your paintings are back", body: <>Every scanned piece now prints sharp at its new sizes.</>, actions: onBookAgain && <button type="button" onClick={onBookAgain} className="btn btn-ghost">Book another scan</button> };
       case "cancelled":
         return { title: "Cancelled", body: <>{b.cancelReason || "This booking was cancelled."}{b.paidAt ? " Your payment is refunded to the card you used." : ""}</>, actions: onBookAgain && <button type="button" onClick={onBookAgain} className="btn btn-ghost">Book again</button> };
     }

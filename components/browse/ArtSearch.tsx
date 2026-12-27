@@ -116,7 +116,7 @@ export default function ArtSearch({ kind = "art", q, cities, priceMin, priceMax,
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open && !typing}
             aria-controls="art-filters"
-            className={cn("inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold transition", active ? "bg-ink text-white" : "text-ink hover:bg-wall")}
+            className={cn("inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[14px] font-bold transition", active ? "bg-ink text-white" : "text-ink hover:bg-wall")}
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             Filters{active > 0 && <span className="num">· {active}</span>}

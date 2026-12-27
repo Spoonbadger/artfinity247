@@ -15,6 +15,7 @@ type Linked = { provider: string; email: string | null; createdAt: string | Date
 const LINK_ERRORS: Record<string, string> = {
   ...OAUTH_ERROR_MESSAGES,
   provider_already_connected: "You already have one of those connected. Disconnect it first to use a different one.",
+  email_unverified: "Confirm your email first, then connect this account.",
   last_method: "That's your only way to sign in. Set a password or connect another account first.",
 };
 
@@ -34,7 +35,7 @@ export default function ConnectedAccounts({ available, initial }: { available: P
     const c = params.get("connected");
     const e = params.get("oauth_error");
     if (c && isProviderId(c)) setMsg({ tone: "ok", text: `${PROVIDER_LABEL[c]} is connected. You can use it to log in.` });
-    else if (e) setMsg({ tone: "error", text: LINK_ERRORS[e] || OAUTH_ERROR_MESSAGES.provider_error, fix: e === "already_linked" || e === "email_in_use" ? { label: "Get help", href: "/help/account/social-sign-in" } : undefined });
+    else if (e) setMsg({ tone: "error", text: LINK_ERRORS[e] || OAUTH_ERROR_MESSAGES.provider_error, fix: e === "email_unverified" ? { label: "Resend confirmation", href: "/studio#confirm-email" } : e === "already_linked" || e === "email_in_use" ? { label: "Get help", href: "/help/account/social-sign-in" } : undefined });
   }, [params]);
 
   const linkedIds = accounts.map((a) => a.provider).filter(isProviderId);

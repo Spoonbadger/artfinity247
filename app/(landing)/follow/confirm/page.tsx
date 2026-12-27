@@ -8,7 +8,8 @@ import FollowNote from "../FollowNote";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "You're following", robots: { index: false } };
 
-export default async function ConfirmFollowPage({ searchParams }: { searchParams: { t?: string; re?: string } }) {
+export default async function ConfirmFollowPage(props: { searchParams: Promise<{ t?: string; re?: string }> }) {
+  const searchParams = await props.searchParams;
   const f = searchParams.t ? await confirmFollow(searchParams.t) : null;
   if (!f) {
     return (
