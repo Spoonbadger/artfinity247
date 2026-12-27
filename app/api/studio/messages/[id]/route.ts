@@ -5,7 +5,8 @@ import { activeUserGuard } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, denied } = await activeUserGuard();
   if (denied) return denied;
   const { count } = await prisma.message.deleteMany({ where: { id: params.id, artistId: user.id, direction: "note" } });

@@ -10,7 +10,11 @@ import { loadCollectionEmbed, param } from "../../../_data";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest, { params }: { params: { handle: string; slug: string } }) {
+export async function GET(
+  req: NextRequest,
+  props: { params: Promise<{ handle: string; slug: string }> }
+) {
+  const params = await props.params;
   const o = parseEmbedOptions(req.nextUrl.searchParams);
   const base = siteBase(req);
   let data;

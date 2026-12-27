@@ -742,7 +742,7 @@ function ResultLine({ r, handle }: { r: Result; handle: string }) {
 type Collection = { id: string; title: string; artworkIds: string[] };
 
 /** The end of a batch: what's live, what's in review, then codes and collections. */
-function Summary({ items, handle, onMore, headingRef }: { items: QueueItem[]; handle: string; onMore: () => void; headingRef: RefObject<HTMLHeadingElement> }) {
+function Summary({ items, handle, onMore, headingRef }: { items: QueueItem[]; handle: string; onMore: () => void; headingRef: RefObject<HTMLHeadingElement | null> }) {
   const live = items.filter((i) => i.result?.state === "live");
   const review = items.filter((i) => i.result?.state === "review");
   const ids = items.map((i) => i.result!.id!).filter(Boolean);

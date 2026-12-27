@@ -9,7 +9,8 @@ import { parseMeta } from "../meta";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function PATCH(req: NextRequest, { params }: { params: { code: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ code: string }> }) {
+  const params = await props.params;
   const { user, denied } = await activeUserGuard("Log in to keep going.");
   if (denied) return denied;
   const code = normalizeCode(params.code);

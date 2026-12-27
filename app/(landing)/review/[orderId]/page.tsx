@@ -12,7 +12,7 @@ import ReviewForm, { type ReviewFormItem } from "@/components/reviews/ReviewForm
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Leave a review", robots: { index: false, follow: false } };
 
-type Props = { params: { orderId: string }; searchParams: { t?: string } };
+type Props = { params: Promise<{ orderId: string }>; searchParams: Promise<{ t?: string }> };
 
 function Note({ title, children, items }: { title: string; children: React.ReactNode; items?: { id: string; imageUrl: string; title: string }[] }) {
   return (
@@ -31,7 +31,9 @@ function Note({ title, children, items }: { title: string; children: React.React
   );
 }
 
-export default async function ReviewPage({ params, searchParams }: Props) {
+export default async function ReviewPage(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const orderId = params.orderId;
   const ok = verifyReview(orderId, searchParams.t);
   const order = ok

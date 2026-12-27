@@ -15,7 +15,10 @@ import PaymentReturn from "@/components/payments/PaymentReturn";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Bulk prints" };
 
-export default async function BulkPage({ searchParams }: { searchParams: { placed?: string; session_id?: string; canceled?: string } }) {
+export default async function BulkPage(
+  props: { searchParams: Promise<{ placed?: string; session_id?: string; canceled?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/bulk");
 
   const [rows, orders] = await Promise.all([

@@ -15,7 +15,10 @@ import { requireArtist, displayName } from "../_lib/data";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Print codes" };
 
-export default async function PrintCodesPage({ searchParams }: { searchParams: PresetParams & { paid?: string; session_id?: string; canceled?: string } }) {
+export default async function PrintCodesPage(
+  props: { searchParams: Promise<PresetParams & { paid?: string; session_id?: string; canceled?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/print");
 
   // Back from Stripe: confirm the payment now in case the webhook hasn't arrived yet.

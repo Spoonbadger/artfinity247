@@ -13,11 +13,12 @@ import { showAiArt } from "@/lib/aiUse.server";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Search" };
 
-export default async function SearchPage({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function SearchPage(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const q = (searchParams.q || "").trim().slice(0, 80);
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
   const sort = artSort(searchParams.sort);
-  const showAi = showAiArt();
+  const showAi = await showAiArt();
   const [{ art, total, pages }, artists, cities] = q
     ? await Promise.all([getArt({ q, page, sort, showAi }), page === 1 ? getArtists({ q, pieces: 0, take: 12 }) : Promise.resolve([]), getCities()])
     : [{ art: [], total: 0, pages: 1 }, [], await getCities()];

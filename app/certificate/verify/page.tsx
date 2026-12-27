@@ -10,7 +10,8 @@ import SiteHeader from "@/components/site/SiteHeader";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Verify a certificate", robots: { index: false, follow: false } };
 
-export default async function VerifyPage({ searchParams }: { searchParams: { n?: string } }) {
+export default async function VerifyPage(props: { searchParams: Promise<{ n?: string }> }) {
+  const searchParams = await props.searchParams;
   const n = typeof searchParams.n === "string" ? searchParams.n.trim().slice(0, 40) : "";
   const c = n ? await findCertificate(n) : null;
 

@@ -24,7 +24,8 @@ export const maxDuration = 60;
 
 const LOCAL_VIDEO = /^\/uploads\/social\/[\w-]+\.(mp4|webm)$/;
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, denied } = await adminRoleGuard("admin");
   if (denied) return denied;
   const b = ((await req.json().catch(() => null)) || {}) as Record<string, unknown>;

@@ -86,12 +86,14 @@ async function handle(req: Request, providerParam: string, q: URLSearchParams, f
   return res;
 }
 
-export async function GET(req: Request, { params }: { params: { provider: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ provider: string }> }) {
+  const params = await props.params;
   return handle(req, params.provider, new URL(req.url).searchParams, null);
 }
 
 // Apple's response_mode=form_post. Only Apple uses it; anything else posting here is refused.
-export async function POST(req: Request, { params }: { params: { provider: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ provider: string }> }) {
+  const params = await props.params;
   if (params.provider !== "apple") return new NextResponse("Method not allowed", { status: 405 });
   let form: URLSearchParams;
   try {

@@ -18,7 +18,8 @@ async function own(id: string) {
   return { denied: null, me, col };
 }
 
-export const PATCH = safe(async (req: Request, { params }: { params: { id: string } }) => {
+export const PATCH = safe(async (req: Request, props: { params: Promise<{ id: string }> }) => {
+  const params = await props.params;
   const { denied, me, col } = await own(params.id);
   if (denied) return denied;
   if (!col) return json({ error: "That collection is gone. Refresh to see your list.", code: "collection_not_found" }, 404);
@@ -72,7 +73,8 @@ export const PATCH = safe(async (req: Request, { params }: { params: { id: strin
   return json({ collection: shapeStudio(updated) });
 });
 
-export const DELETE = safe(async (_req: Request, { params }: { params: { id: string } }) => {
+export const DELETE = safe(async (_req: Request, props: { params: Promise<{ id: string }> }) => {
+  const params = await props.params;
   const { denied, col } = await own(params.id);
   if (denied) return denied;
   if (!col) return json({ error: "That collection is gone. Refresh to see your list.", code: "collection_not_found" }, 404);

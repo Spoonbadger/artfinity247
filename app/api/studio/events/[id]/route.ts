@@ -7,13 +7,14 @@ import { activeUserGuard } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 async function own(id: string, artistId: string) {
   return prisma.studioEvent.findFirst({ where: { id, artistId }, select: eventSelect });
 }
 
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     const { user, denied } = await activeUserGuard("Log in to keep going."); // signed in, not paused or closed
     if (denied) return denied;
@@ -33,7 +34,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
   }
 }
 
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     const { user, denied } = await activeUserGuard("Log in to keep going."); // signed in, not paused or closed
     if (denied) return denied;

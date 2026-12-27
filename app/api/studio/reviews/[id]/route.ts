@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 
 const MAX_REPLY = 500;
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, denied } = await activeUserGuard();
   if (denied) return denied;
   const input = await req.json().catch(() => ({}));

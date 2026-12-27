@@ -48,7 +48,7 @@ function sortWorks(works: ArtistWork[], sort: string | string[] | undefined) {
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: { slug: string }; searchParams?: Record<string, string | string[] | undefined> };
+type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
 const SITE = process.env.NEXT_PUBLIC_APP_URL || "https://theartfinity.com";
 
@@ -57,7 +57,8 @@ function firstSentence(text: string) {
   return (m ? m[0] : text).replace(/[.!?]$/, "").trim();
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const a = await getArtistPage(params.slug);
   if (!a) return { title: "Artist not found" };
   const description = a.bio ? firstSentence(a.bio) : `Prints by ${a.name}${a.city ? `, ${a.city}` : ""}.`;
@@ -90,7 +91,9 @@ function previewTheme(raw: string | string[] | undefined) {
   try { return JSON.parse(raw) as unknown; } catch { return null; }
 }
 
-export default async function ArtistPage({ params, searchParams }: Props) {
+export default async function ArtistPage(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const artist = await getArtistPage(params.slug);
   if (!artist) {
     // Renamed by an admin: the old handle keeps working.

@@ -19,7 +19,8 @@ export const metadata: Metadata = { title: "Code order" };
 const when = (d: Date | null) => (d ? d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) : null);
 const thumb = (svg: string) => svg.replace(/ width="[^"]*in" height="[^"]*in"/, "");
 
-export default async function CodeOrderPage({ params }: { params: { id: string } }) {
+export default async function CodeOrderPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await adminRoleOrRedirect(`/admin/code-orders/${params.id}`);
   const o = await prisma.codePrintOrder.findUnique({ where: { id: params.id } });
   if (!o) notFound();

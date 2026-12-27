@@ -9,7 +9,8 @@ import { requireArtist } from "../_lib/data";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Rooms" };
 
-export default async function RoomsPage({ searchParams }: { searchParams: { art?: string } }) {
+export default async function RoomsPage(props: { searchParams: Promise<{ art?: string }> }) {
+  const searchParams = await props.searchParams;
   const want = typeof searchParams.art === "string" ? searchParams.art : "";
   const artist = await requireArtist(`/studio/rooms${want ? `?art=${encodeURIComponent(want)}` : ""}`);
 

@@ -7,9 +7,11 @@ export const dynamic = "force-dynamic"
 export const dynamicParams = true
 
 export async function GET(
-  req: Request, 
-  { params }: { params: { city: string } 
-}) {
+  req: Request,
+  props: { params: Promise<{ city: string }> 
+}
+) {
+  const params = await props.params;
   const citySlug = (params.city || '').toLowerCase()
   const url = new URL(req.url)
   const { limit, skip } = pageParams(url.searchParams)

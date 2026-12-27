@@ -1,3 +1,4 @@
+import { ADMIN_TO } from "@/lib/adminNotify";
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from "@/lib/prisma"
 import { activeUserGuard } from '@/lib/auth'
@@ -158,7 +159,7 @@ export async function POST(req: NextRequest) {
     if (!batch) try {
       await resend.emails.send({
         from: "Artfinity <notifications@theartfinity.com>",
-        to: "craig@theartfinity.com",
+        to: ADMIN_TO,
         subject: `${dup.duplicate === "review" ? "Possible duplicate" : artwork.status === "PENDING" ? "To review" : "New Artwork"} – ${artwork.title}`,
         react: NewArtworkUploadedEmail({
           artistName: artwork?.artist.artist_name || "unknown",

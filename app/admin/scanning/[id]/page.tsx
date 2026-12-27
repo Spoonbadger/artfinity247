@@ -15,7 +15,8 @@ export const metadata: Metadata = { title: "Scan booking" };
 
 const stamp = (d: Date | null) => (d ? d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) : null);
 
-export default async function ScanBookingPage({ params }: { params: { id: string } }) {
+export default async function ScanBookingPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await adminRoleOrRedirect(`/admin/scanning/${params.id}`);
   const b = await loadBooking(params.id);
   if (!b) notFound();

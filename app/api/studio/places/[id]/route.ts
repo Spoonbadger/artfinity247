@@ -12,10 +12,11 @@ import { activeUserGuard } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 const select = { id: true, name: true, kind: true, area: true, venueId: true, startsOn: true, endsOn: true, active: true, afterEnd: true, closedAt: true } as const;
 
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   const { user, denied } = await activeUserGuard("Log in to keep going."); // signed in, not paused or closed
   if (denied) return denied;
   const artistId = user.id;
@@ -39,7 +40,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
   }
 }
 
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(_req: Request, props: Ctx) {
+  const params = await props.params;
   const { user, denied } = await activeUserGuard("Log in to keep going."); // signed in, not paused or closed
   if (denied) return denied;
   const artistId = user.id;

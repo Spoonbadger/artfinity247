@@ -24,7 +24,8 @@ const FILTERS: { v: string; label: string }[] = [
 ];
 
 /** Printed, laminated QR codes mailed to artists at cost (lib/codePrints.ts). */
-export default async function CodeOrdersPage({ searchParams }: { searchParams: { status?: string; q?: string } }) {
+export default async function CodeOrdersPage(props: { searchParams: Promise<{ status?: string; q?: string }> }) {
+  const searchParams = await props.searchParams;
   await adminRoleOrRedirect("/admin/code-orders");
   const status = FILTERS.some((f) => f.v === searchParams.status) || ORDER_STATUSES.includes(searchParams.status as never) ? searchParams.status! : "open";
   const q = (searchParams.q || "").trim().slice(0, 80);

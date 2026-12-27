@@ -19,7 +19,10 @@ const SRC_SORTS = [{ value: "views", label: "Most views" }, { value: "visitors",
 const ART_SORTS = [{ value: "views", label: "Most views" }, { value: "scans", label: "Most scans" }, { value: "sales", label: "Most sales" }];
 const SOURCES_SHOWN = 6;
 
-export default async function AnalyticsPage({ searchParams }: { searchParams: { range?: string; src?: string; art?: string } }) {
+export default async function AnalyticsPage(
+  props: { searchParams: Promise<{ range?: string; src?: string; art?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/analytics");
   const range = parseRange(searchParams.range);
   const [a, artCount] = await Promise.all([getArtistAnalytics(artist.id, range), prisma.artwork.count({ where: { artistId: artist.id } })]);

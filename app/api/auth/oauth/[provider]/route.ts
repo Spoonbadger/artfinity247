@@ -10,7 +10,8 @@ import { getProvider } from "@/lib/oauth/providers";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request, { params }: { params: { provider: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ provider: string }> }) {
+  const params = await props.params;
   const url = new URL(req.url);
   const base = appBase(req);
   const next = cleanNext(url.searchParams.get("next"));

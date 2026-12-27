@@ -12,7 +12,8 @@ export const runtime = "nodejs";
 
 const err = (error: string, code: string, status: number) => NextResponse.json({ error, code }, { status });
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getUserFromCookie();
   if (!user?.id) return err("Log in to keep going.", "not_logged_in", 401);
   const order = await prisma.codePrintOrder.findFirst({ where: { id: params.id, artistId: user.id } });

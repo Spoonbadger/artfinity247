@@ -19,7 +19,8 @@ const TABS = [
 ] as const;
 const RANK: Record<string, number> = { urgent: 0, normal: 1, low: 2 };
 
-export default async function AlertsPage({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function AlertsPage(props: { searchParams: Promise<{ tab?: string }> }) {
+  const searchParams = await props.searchParams;
   await adminRoleOrRedirect("/admin/alerts");
   const tab = TABS.some((t) => t.id === searchParams.tab) ? searchParams.tab! : "open";
   const now = new Date();

@@ -23,7 +23,8 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-export default async function ModerationPage({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function ModerationPage(props: { searchParams: Promise<{ tab?: string }> }) {
+  const searchParams = await props.searchParams;
   await adminOrRedirect("/admin/moderation");
   const tab: TabId = (TABS.find((t) => t.id === searchParams.tab)?.id ?? "queue") as TabId;
 

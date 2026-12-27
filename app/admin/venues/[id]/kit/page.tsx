@@ -17,7 +17,11 @@ export const metadata: Metadata = { title: "Venue kit" };
  * Printable venue kit (Print → Save as PDF): a window sticker with a QR code to the public venue page, and a
  * thank-you note for the owner. Two US Letter pages; the admin chrome is hidden when printing.
  */
-export default async function VenueKitPage({ params, searchParams }: { params: { id: string }; searchParams?: { print?: string } }) {
+export default async function VenueKitPage(
+  props: { params: Promise<{ id: string }>; searchParams?: Promise<{ print?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   await adminRoleOrRedirect(`/admin/venues/${params.id}`);
   const v = await prisma.venue.findUnique({ where: { id: params.id } });
   if (!v) notFound();

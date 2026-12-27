@@ -17,7 +17,8 @@ const FILTER_LABEL: Record<Filter, string> = { open: "Open", all: "All", ...Obje
 const OPEN: ScanStatus[] = ["requested", "confirmed", "paid", "scanning", "delivered"];
 const nyDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
-export default async function AdminScanningPage({ searchParams }: { searchParams: { status?: string } }) {
+export default async function AdminScanningPage(props: { searchParams: Promise<{ status?: string }> }) {
+  const searchParams = await props.searchParams;
   await adminRoleOrRedirect("/admin/scanning");
   const filter: Filter = (FILTERS as readonly string[]).includes(searchParams.status ?? "") ? (searchParams.status as Filter) : "open";
   const where = filter === "all" ? {} : filter === "open" ? { status: { in: OPEN } } : isScanStatus(filter) ? { status: filter } : {};

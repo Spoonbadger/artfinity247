@@ -34,7 +34,8 @@ const STRIPE_NOTICE: Record<string, Notice> = {
   error: { ok: false, text: "Stripe didn't open. Try again in a minute.", fix: { label: "Try again", href: "#getpaid-h" } },
 };
 
-export default async function MoneyPage({ searchParams }: { searchParams: { stripe?: string } }) {
+export default async function MoneyPage(props: { searchParams: Promise<{ stripe?: string }> }) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/money");
   const [b, acct] = await Promise.all([
     getBalance(artist.id),

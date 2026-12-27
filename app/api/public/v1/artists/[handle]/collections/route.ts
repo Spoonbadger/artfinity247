@@ -6,9 +6,10 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type Ctx = { params: { handle: string } };
+type Ctx = { params: Promise<{ handle: string }> };
 
-export const GET = handler<Ctx>(async (req, { params }) => {
+export const GET = handler<Ctx>(async (req, props) => {
+  const params = await props.params;
   const handle = cleanHandle(params.handle);
   if (!handle) return notFound("Artist");
   const artist = await prisma.artist.findFirst({

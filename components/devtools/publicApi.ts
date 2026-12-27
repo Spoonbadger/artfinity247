@@ -66,7 +66,7 @@ export function methodNotAllowed() {
 
 function clientIp(req: NextRequest) {
   const fwd = req.headers.get("x-forwarded-for");
-  return (fwd ? fwd.split(",")[0] : req.headers.get("x-real-ip") || req.ip || "unknown").trim();
+  return (fwd ? fwd.split(",")[0] : req.headers.get("x-real-ip") || "unknown").trim();
 }
 
 /** Wraps a GET handler with the rate limit and a JSON 500 fallback. */

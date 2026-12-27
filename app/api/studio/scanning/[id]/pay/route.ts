@@ -9,7 +9,8 @@ import { PAINTING_SCANS } from "@/lib/features";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   if (!PAINTING_SCANS) return NextResponse.json({ error: "Painting scans aren’t available.", code: "scanning_off" }, { status: 404 });
   const { user, denied } = await activeUserGuard("Log in to keep going.");
   if (denied) return denied;

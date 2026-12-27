@@ -10,7 +10,8 @@ import { getArtistPlan } from "@/components/pro/plan.server";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Share kit" };
 
-export default async function SharePage({ searchParams }: { searchParams: { art?: string } }) {
+export default async function SharePage(props: { searchParams: Promise<{ art?: string }> }) {
+  const searchParams = await props.searchParams;
   const want = typeof searchParams.art === "string" ? searchParams.art : "";
   const artist = await requireArtist(`/studio/share${want ? `?art=${encodeURIComponent(want)}` : ""}`);
 

@@ -27,10 +27,8 @@ export const runtime = "nodejs"
 
 
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: { slug: string } }
-) {
+export async function POST(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const { user: payload, denied } = await activeUserGuard("Log in to keep going.") // signed in, not paused or closed
   if (denied) return denied
 

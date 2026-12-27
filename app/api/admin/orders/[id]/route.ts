@@ -25,7 +25,8 @@ export const runtime = "nodejs";
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, denied } = await adminRoleGuard("orders");
   if (denied) return denied;
   const input = (await req.json().catch(() => ({}))) as Record<string, unknown>;

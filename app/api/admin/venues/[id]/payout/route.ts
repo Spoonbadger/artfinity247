@@ -7,7 +7,8 @@ import { isMonth, monthLabel, venuePayouts, venueStatement, VENUE_PAID_ACTION, V
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   // Money: owner and admin only (lib/adminRoles.ts).
   const { admin, denied } = await adminRoleGuard("money");
   if (denied) return denied;

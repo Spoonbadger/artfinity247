@@ -17,7 +17,8 @@ const SORTS = [{ value: "newest", label: "Newest" }, { value: "oldest", label: "
 const SIZE: Record<string, string> = { S: "Small", M: "Medium", L: "Large", XL: "XL", small: "Small", medium: "Medium", large: "Large", xl: "XL" };
 
 // Prints this artist bought from other artists (matched by account email).
-export default async function PurchasesPage({ searchParams }: { searchParams: { sort?: string } }) {
+export default async function PurchasesPage(props: { searchParams: Promise<{ sort?: string }> }) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/purchases");
   // Anyone can type any email at sign-up, so orders only show once the address is confirmed.
   const confirmed = !!artist.emailVerifiedAt;

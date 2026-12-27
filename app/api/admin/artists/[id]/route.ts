@@ -49,7 +49,8 @@ const NEED: Record<string, Capability> = {
 /** On another admin's account these need the owner (team) role, so nobody can take over a teammate. */
 const ADMIN_TARGET_OWNER_ONLY = new Set(["send_password_reset", "sign_out_everywhere", "change_email", "edit_profile", "disconnect_oauth"]);
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin: AdminUser | null = await currentAdmin().catch(() => null);
   if (!admin) return fail("Forbidden", 403);
   const input = (await req.json().catch(() => ({}))) as Record<string, unknown>;

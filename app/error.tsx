@@ -20,7 +20,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
       </CrookedFrame>
       <div className="grid justify-items-center gap-3">
         <h1 className="t-page">Something broke.</h1>
-        <p className="t-body max-w-[44ch] text-ink-2">It's on our side. Nothing you saved is lost.</p>
+        <p className="t-body max-w-[44ch] text-ink-2">It&apos;s on our side. Nothing you saved is lost.</p>
         {error?.digest && <p className="t-small">Ref {error.digest}</p>}
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           <button type="button" onClick={() => reset()} className="btn btn-blue">Try again</button>

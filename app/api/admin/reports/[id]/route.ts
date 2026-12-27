@@ -22,7 +22,8 @@ const TAKEDOWN_REASON: Record<string, string> = {
   other: "Removed after a report",
 };
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = await currentAdmin().catch(() => null);
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 

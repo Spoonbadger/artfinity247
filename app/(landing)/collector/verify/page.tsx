@@ -8,7 +8,8 @@ import { VerifyLink } from "@/components/collector/CollectorActions";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Open your collection", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
-export default function VerifyPage({ searchParams }: { searchParams: { t?: string } }) {
+export default async function VerifyPage(props: { searchParams: Promise<{ t?: string }> }) {
+  const searchParams = await props.searchParams;
   const t = typeof searchParams.t === "string" ? searchParams.t : "";
   return (
     <div className="mx-auto grid max-w-[520px] justify-items-center gap-5 px-4 py-16 text-center sm:py-24">

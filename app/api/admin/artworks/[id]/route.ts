@@ -26,7 +26,8 @@ const SELECT = {
 
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { denied } = await adminRoleGuard("view");
   if (denied) return denied;
   const artwork = await prisma.artwork.findUnique({ where: { id: params.id }, select: SELECT });
@@ -34,7 +35,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   return NextResponse.json({ artwork });
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   // Title, description, status and labels are moderation (support may). Prices change what the buyer pays and the
   // artist earns, so markups also need "money" (admin or owner).
   const { admin, denied } = await adminRoleGuard("moderation");

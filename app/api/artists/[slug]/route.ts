@@ -6,10 +6,8 @@ import { getArtistManager } from "@/lib/admin"
 export const dynamic = "force-dynamic"
 export const dynamicParams = true
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { slug: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     const page = Math.max(parseInt(req.nextUrl.searchParams.get("page") || "1", 10), 1);
     const limit = Math.min(Math.max(parseInt(req.nextUrl.searchParams.get("limit") || "12", 10), 1), 48);

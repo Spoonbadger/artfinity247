@@ -11,10 +11,8 @@ import { SPOT_OK_ACTION } from "@/lib/trust/artwork.server";
 export const dynamic = "force-dynamic"
 export const dynamicParams = true
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const { admin, denied } = await adminRoleGuard("moderation");
     if (denied) return denied;
@@ -90,10 +88,8 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     // Deleting for good (support can reject instead): admin or owner, the same level as a takedown.
     const { admin, denied } = await adminRoleGuard("takedown");

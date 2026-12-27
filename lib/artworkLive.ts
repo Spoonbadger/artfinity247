@@ -1,5 +1,6 @@
 // What happens when a piece goes live (at upload, or when an admin approves it from review):
 // the referral reward and the "your artwork is live" email with its QR download link. Server-only.
+import { ADMIN_TO } from "@/lib/adminNotify";
 import { prisma } from "@/lib/prisma";
 import { artUrl } from "@/lib/urls";
 import { resend } from "@/lib/resend";
@@ -158,7 +159,7 @@ export async function announceBatch(artistId: string, ids: string[]): Promise<{ 
       const dups = pieces.filter((p) => p.duplicate).length;
       await resend.emails.send({
         from: "Artfinity <notifications@theartfinity.com>",
-        to: "craig@theartfinity.com",
+        to: ADMIN_TO,
         subject: `${pieces.length} new artworks from ${name || "an artist"}${review ? ` – ${review} to review` : ""}${dups ? ` (${dups} possible duplicate${dups === 1 ? "" : "s"})` : ""}`,
         react: NewArtworksBatchEmail({ artistName: name, city: artist.city, state: artist.state, pieces }),
       });

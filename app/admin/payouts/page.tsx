@@ -13,7 +13,8 @@ import { Problem } from "@/components/studio/Problem";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payouts" };
 
-export default async function AdminPayoutsPage({ searchParams }: { searchParams: { month?: string } }) {
+export default async function AdminPayoutsPage(props: { searchParams: Promise<{ month?: string }> }) {
+  const searchParams = await props.searchParams;
   const admin = await adminRoleOrRedirect("/admin/payouts");
   const monthRows = await prisma.$queryRaw<{ m: string }[]>`
     SELECT DISTINCT to_char("createdAt" AT TIME ZONE 'UTC', 'YYYY-MM') AS m FROM "Order" WHERE "paymentStatus" = 'paid' ORDER BY m DESC`;

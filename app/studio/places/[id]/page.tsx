@@ -14,7 +14,8 @@ export const metadata = { title: "Place" };
 const n = (v: number) => v.toLocaleString("en-US");
 const day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
 
-export default async function PlacePage({ params }: { params: { id: string } }) {
+export default async function PlacePage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const artist = await requireArtist(`/studio/places/${params.id}`);
   const d = await placeDetail(artist.id, params.id);
   if (!d) notFound();

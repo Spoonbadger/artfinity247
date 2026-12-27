@@ -8,9 +8,10 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type Ctx = { params: { slug: string } };
+type Ctx = { params: Promise<{ slug: string }> };
 
-export const GET = handler<Ctx>(async (req, { params }) => {
+export const GET = handler<Ctx>(async (req, props) => {
+  const params = await props.params;
   const slug = cleanSlug(params.slug);
   if (!slug) return notFound("Artwork");
   const a = await prisma.artwork.findFirst({

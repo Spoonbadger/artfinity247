@@ -1,38 +1,39 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // photo scenes: the render route reads the photos and the catalog from disk, so ship them with it
-  experimental: {
-    outputFileTracingIncludes: {
-      "/api/scenes/render": ["./scenes/photos/**/*", "./data/scenes.json"],
-      "/api/admin/scenes/photo": ["./scenes/photos/**/*", "./scenes/fixtures/**/*", "./data/scenes.json"],
-      // The local image check (lib/moderation/local.ts) reads the NSFWJS model from disk (about 2.7 MB).
-      "/api/artworks/upload": ["./data/models/nsfwjs/**/*"],
-      "/api/artworks/update/[slug]": ["./data/models/nsfwjs/**/*"],
-    },
-    // nsfwjs ships its models again as base64 JS (about 38 MB) and a browser bundle: we load ours from data/models.
-    // Never needed at runtime: dev-only tools (local Postgres is ~300 MB per platform, Playwright), scripts, tests,
-    // seeds and git. A backstop so no function goes over Vercel's 250 MB limit (see lib/projectRoot.ts).
-    outputFileTracingExcludes: {
-      "*": [
-        "**/nsfwjs/dist/models/**",
-        "**/nsfwjs/dist/browser/**",
-        "**/@embedded-postgres/**",
-        "**/embedded-postgres/**",
-        "**/playwright/**",
-        "**/playwright-core/**",
-        "**/@axe-core/**",
-        "**/@img/sharp-libvips-dev*/**",
-        "./.git/**",
-        "./scripts/**",
-        "./storage/**",
-        "./.cache/**",
-        "./prisma/seed*",
-        "./**/*.test.mjs",
-      ],
-    },
-    // TensorFlow.js and NSFWJS stay plain Node packages on the server (loaded on the first local check), never bundled.
-    serverComponentsExternalPackages: ["@tensorflow/tfjs", "nsfwjs"],
+  outputFileTracingIncludes: {
+    "/api/scenes/render": ["./scenes/photos/**/*", "./data/scenes.json"],
+    "/api/admin/scenes/photo": ["./scenes/photos/**/*", "./scenes/fixtures/**/*", "./data/scenes.json"],
+    // The local image check (lib/moderation/local.ts) reads the NSFWJS model from disk (about 2.7 MB).
+    "/api/artworks/upload": ["./data/models/nsfwjs/**/*"],
+    "/api/artworks/update/[slug]": ["./data/models/nsfwjs/**/*"],
   },
+  // nsfwjs ships its models again as base64 JS (about 38 MB) and a browser bundle: we load ours from data/models.
+  // Never needed at runtime: dev-only tools (local Postgres is ~300 MB per platform, Playwright), scripts, tests,
+  // seeds and git. A backstop so no function goes over Vercel's 250 MB limit (see lib/projectRoot.ts).
+  outputFileTracingExcludes: {
+    "*": [
+      "**/nsfwjs/dist/models/**",
+      "**/nsfwjs/dist/browser/**",
+      "**/@embedded-postgres/**",
+      "**/embedded-postgres/**",
+      "**/playwright/**",
+      "**/playwright-core/**",
+      "**/@axe-core/**",
+      "**/@img/sharp-libvips-dev*/**",
+      "./.git/**",
+      "./scripts/**",
+      "./storage/**",
+      "./.cache/**",
+      "./prisma/seed*",
+      "./**/*.test.mjs",
+    ],
+  },
+  // TensorFlow.js and NSFWJS stay plain Node packages on the server (loaded on the first local check), never bundled.
+  serverExternalPackages: ["@tensorflow/tfjs", "nsfwjs"],
+  // Next 15 streams <title> and og: tags into the body except for a short list of crawlers, which leaves out Pinterest
+  // and Telegram (no link preview). This keeps them in <head> for everyone, as on Next 14.
+  htmlLimitedBots: /.*/,
   images: {
     remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
   },
@@ -95,8 +96,7 @@ async function withSentry(config) {
   const { withSentryConfig } = await import("@sentry/nextjs/config");
   const upload = !!process.env.SENTRY_AUTH_TOKEN;
   return withSentryConfig(
-    // Next 14 needs the instrumentation hook for instrumentation.ts (Sentry's server and edge init).
-    { ...config, experimental: { ...config.experimental, instrumentationHook: true } },
+    config,
     {
       org: process.env.SENTRY_ORG,
       project: process.env.SENTRY_PROJECT,

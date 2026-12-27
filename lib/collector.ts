@@ -173,7 +173,7 @@ async function readSession(token: string | undefined): Promise<CollectorSession 
 }
 
 /** The signed-in collector, or null. One lookup per request. */
-export const getCollector = cache(async (): Promise<CollectorSession | null> => readSession(cookies().get(COLLECTOR_COOKIE)?.value));
+export const getCollector = cache(async (): Promise<CollectorSession | null> => readSession((await cookies()).get(COLLECTOR_COOKIE)?.value));
 
 /** For pages: the collector, or a redirect to sign-in that comes back to `next`. */
 export async function requireCollector(next = "/collector"): Promise<CollectorSession> {

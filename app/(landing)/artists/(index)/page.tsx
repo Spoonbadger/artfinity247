@@ -10,7 +10,8 @@ import { getTrustBySlug } from "@/lib/artistTrust";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { alternates: { canonical: "/artists" }, title: "Artists", description: "Independent artists selling prints on Artfinity." };
 
-export default async function ArtistsPage({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function ArtistsPage(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const q = (searchParams.q || "").trim().slice(0, 60) || undefined;
   const city = searchParams.city || undefined;
   const sort = artistSort(searchParams.sort);

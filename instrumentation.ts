@@ -13,5 +13,5 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === "edge") await import("./sentry.edge.config");
 }
 
-// Server errors in routes and server components (Next 15+ calls this; harmless on 14).
+// Server errors in routes and server components (Next calls this).
 export const onRequestError = Sentry.captureRequestError;

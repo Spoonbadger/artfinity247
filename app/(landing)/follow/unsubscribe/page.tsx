@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Unsubscribed", robots: { index: false } };
 
 // One click from the email unsubscribes; Resubscribe goes through the confirm link (same token).
-export default async function UnsubscribePage({ searchParams }: { searchParams: { t?: string } }) {
+export default async function UnsubscribePage(props: { searchParams: Promise<{ t?: string }> }) {
+  const searchParams = await props.searchParams;
   const t = searchParams.t || "";
   const f = t ? await unsubscribe(t) : null;
   if (!f) {

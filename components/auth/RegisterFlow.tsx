@@ -741,7 +741,7 @@ function OAuthBanner({ p, onReset }: { p: PendingOAuth; onReset: () => void }) {
   );
 }
 
-function StepHead({ n, refEl, children }: { n: Step; refEl: React.RefObject<HTMLHeadingElement>; children: React.ReactNode }) {
+function StepHead({ n, refEl, children }: { n: Step; refEl: React.RefObject<HTMLHeadingElement | null>; children: React.ReactNode }) {
   return (
     <div className="grid gap-2">
       <span className="eyebrow">{n === 4 ? "Done" : `Step ${n} of 4`}</span>

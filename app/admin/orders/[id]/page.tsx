@@ -26,7 +26,8 @@ import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const params = await props.params;
   return { title: `Order ${orderNumber(params.id)}` };
 }
 
@@ -39,7 +40,8 @@ const at = (d: Date | string | null | undefined) =>
 
 type Event = { at: Date | null; title: string; detail?: React.ReactNode; tone: "done" | "warn" | "info" };
 
-export default async function AdminOrderPage({ params }: { params: { id: string } }) {
+export default async function AdminOrderPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await adminOrRedirect(`/admin/orders/${params.id}`);
   const o = await prisma.order.findUnique({
     where: { id: params.id },

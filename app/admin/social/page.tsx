@@ -9,7 +9,8 @@ import SocialAdmin from "./SocialAdmin";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Social" };
 
-export default async function AdminSocialPage({ searchParams }: { searchParams: { post?: string } }) {
+export default async function AdminSocialPage(props: { searchParams: Promise<{ post?: string }> }) {
+  const searchParams = await props.searchParams;
   const admin = await adminRoleOrRedirect("/admin/social");
   const data = await loadSocialPage();
   const connected = igConfigured();

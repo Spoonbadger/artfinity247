@@ -8,7 +8,8 @@ import { activeUserGuard } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, denied } = await activeUserGuard("Log in to keep going."); // signed in, not paused or closed
   if (denied) return denied;
   const artistId = user.id;

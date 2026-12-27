@@ -12,7 +12,8 @@ import { ROLE_LABEL, asAdminRole } from "@/lib/adminCaps";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function POST(_req: Request, { params }: { params: { token: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const user = await requireUser().catch(() => null);
   if (!user) return NextResponse.json({ error: "Log in first." }, { status: 401 });
   let a;
@@ -28,7 +29,7 @@ export async function POST(_req: Request, { params }: { params: { token: string 
 
   // Same expiry as the current session.
   let exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7;
-  const old = cookies().get("auth-token")?.value;
+  const old = (await cookies()).get("auth-token")?.value;
   if (old) {
     try {
       const { payload } = await jwtVerify(old, new TextEncoder().encode(process.env.JWT_SECRET!));

@@ -16,7 +16,8 @@ async function linkStatus(token: string | undefined): Promise<"ok" | "missing" |
   return record.expiresAt < new Date() ? "expired" : "ok";
 }
 
-export default async function Page({ searchParams }: { searchParams: { token?: string } }) {
+export default async function Page(props: { searchParams: Promise<{ token?: string }> }) {
+  const searchParams = await props.searchParams;
   const status = await linkStatus(searchParams.token);
   return (
     <div className="pt-4 sm:pt-10">

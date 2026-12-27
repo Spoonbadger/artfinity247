@@ -19,8 +19,8 @@ export function toPrintSize(size: string | null | undefined): PrintSize {
 }
 
 /** Path of the current request, for ?next= on the login redirect. */
-export function currentPath(fallback = "/studio") {
-  const h = headers();
+export async function currentPath(fallback = "/studio") {
+  const h = await headers();
   const p = h.get("x-af-path") || h.get("x-invoke-path") || h.get("next-url");
   return p && p.startsWith("/studio") ? p : fallback;
 }
@@ -29,7 +29,7 @@ export function currentPath(fallback = "/studio") {
 export async function requireArtist(nextPath?: string) {
   const user = await getUserFromCookie();
   // The middleware header has the exact path and query; nextPath is the fallback.
-  const next = currentPath(nextPath || "/studio");
+  const next = await currentPath(nextPath || "/studio");
   if (!user?.id) redirect(`/login?next=${encodeURIComponent(next)}`);
   const artist = await prisma.artist.findUnique({
     where: { id: user.id },
