@@ -6,7 +6,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { activeUserGuard, getUserFromCookie } from "@/lib/auth";
 import { resend } from "@/lib/resend";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { emailHtml, PARCEL_TAG } from "@/lib/artistEmails";
 import { safeFromName } from "@/lib/artistEmails.server";
 import { getCustomer, getMessages } from "@/app/studio/customers/_lib";
@@ -64,7 +64,7 @@ export async function POST(req: Request) {
   }
 
   // Sending email: per-artist burst limit, per-buyer limit, and a daily cap.
-  if (!rateLimit(`crm-send:${artist.id}`, 8, 10 * 60_000) || !rateLimit(`crm-send:${artist.id}:${customer.email}`, 3, 60 * 60_000)) {
+  if (!(await rateLimitAsync(`crm-send:${artist.id}`, 8, 10 * 60_000)) || !(await rateLimitAsync(`crm-send:${artist.id}:${customer.email}`, 3, 60 * 60_000))) {
     return NextResponse.json({ error: "Easy there. Try again in a few minutes.", code: "rate_limited" }, { status: 429 });
   }
   const today = await prisma.message.count({

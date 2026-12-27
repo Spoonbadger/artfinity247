@@ -60,7 +60,8 @@ model OrderItem {
   artistSplit   Float?   // the artist's share of profit locked in when the order was placed (0.6 free, higher on Pro)
   review        Review?
   refunds       Refund[]
-  artwork      Artwork? @relation(fields: [artworkId], references: [id])
+  // Restrict: the artist's earnings hang on this link, so a sold piece is archived, never deleted (lib/artworkDelete.ts)
+  artwork      Artwork? @relation(fields: [artworkId], references: [id], onDelete: Restrict)
   order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([orderId])
@@ -936,4 +937,13 @@ model CodePrint {
   @@index([qrCodeId, printedAt])
   @@index([artistId, replacedAt])
   @@index([artworkId])
+}
+
+// Rate-limit counters shared by every server instance (lib/rateLimit.ts). `key` is a hash; expired rows are pruned daily.
+model RateLimit {
+  key       String   @id
+  count     Int      @default(1)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
 }

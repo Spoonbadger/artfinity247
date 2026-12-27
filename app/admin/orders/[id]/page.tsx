@@ -150,7 +150,7 @@ export default async function AdminOrderPage({ params }: { params: { id: string 
             <MoreMenu>
               {(paid || o.kind === "reprint") && printerAuto() && (
                 <ActionButton url={`/api/admin/orders/${o.id}/work-order`} label={printer.status === "sent" ? "Resend work order" : "Send work order"} title="Send the work order to the print lab?"
-                  confirm={printer.status === "sent" ? `It went out ${at(o.printerSentAt)}. Sending again can get it printed twice.` : "Sends the lab the original files and packing slip. They start printing."}
+                  confirm={printer.status === "sent" ? `It went out ${at(o.printerSentAt)}. Sending again can get it printed twice.` : printer.status === "held" ? `${printer.error} Send it only if you're printing it anyway instead of refunding the buyer.` : "Sends the lab the original files and packing slip. They start printing."}
                   confirmLabel="Send" done="Work order sent" />
               )}
               {paid && o.kind !== "bulk" && (
@@ -272,8 +272,8 @@ export default async function AdminOrderPage({ params }: { params: { id: string 
             <p className="eyebrow mt-1">Ship to</p>
             <p className="whitespace-pre-line text-ink-2">{o.shippingAddress?.split(", ").join("\n") || "No address"}</p>
             <p className="eyebrow mt-1">Printer</p>
-            <p className={cn("text-ink-2", printer.status === "failed" && "font-semibold text-coral")}>
-              {printer.status === "sent" ? `Work order sent ${at(printer.at)}` : printer.status === "failed" ? `Failed: ${printer.error}` : printer.status === "sending" ? "Sending…" : o.sentToPrinter ? "Marked sent by hand" : "Not sent"}
+            <p className={cn("text-ink-2", (printer.status === "failed" || printer.status === "held") && "font-semibold text-coral")}>
+              {printer.status === "sent" ? `Work order sent ${at(printer.at)}` : printer.status === "failed" ? `Failed: ${printer.error}` : printer.status === "sending" ? "Sending…" : printer.status === "held" && !o.sentToPrinter ? `Held: ${printer.error} Refund the buyer, or send it by hand.` : o.sentToPrinter ? "Marked sent by hand" : "Not sent"}
               {o.printerRef && printer.status === "sent" && !prodigiId ? ` · ref ${o.printerRef}` : ""}
             </p>
             {prodigiId && (

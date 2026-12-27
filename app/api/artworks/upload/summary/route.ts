@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { activeUserGuard } from "@/lib/auth";
 import { announceBatch } from "@/lib/artworkLive";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { QUEUE_MAX } from "@/lib/uploadLimits";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   const { user, denied } = await activeUserGuard();
   if (denied) return denied;
-  if (!rateLimit(`upload-summary:${user.id}`, 10, 10 * 60_000)) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  if (!(await rateLimitAsync(`upload-summary:${user.id}`, 10, 10 * 60_000))) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   const body = await req.json().catch(() => ({}));
   const ids = Array.isArray(body?.ids) ? Array.from(new Set(body.ids.map(String))).slice(0, QUEUE_MAX) as string[] : [];
   if (!ids.length) return NextResponse.json({ live: 0, review: 0 });

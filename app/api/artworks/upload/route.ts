@@ -2,18 +2,19 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from "@/lib/prisma"
 import { activeUserGuard } from '@/lib/auth'
 import slugify from 'slugify'
-import { rateLimit } from '@/lib/rateLimit'
+import { rateLimitAsync } from '@/lib/rateLimit'
 import { resend } from "@/lib/resend"
 import NewArtworkUploadedEmail from "@/emails/NewArtworkUploadedEmail"
 import { parseSensitive } from "@/components/studio/sensitive"
 import { EDITION_MAX, EDITION_MIN } from "@/lib/editionFormat"
 import { parsePrintable } from "@/lib/printSizes"
-import { verifyPrintable } from "@/lib/printSign"
+import { verifyEdit, verifyPrintable } from "@/lib/printSign"
 import { alertArtworkNeedsReview, announceArtworkLive } from "@/lib/artworkLive"
 import { checkUpload } from "@/lib/imageHash"
 import { saveAutoCheck, screenUpload } from "@/lib/moderation"
 import { HOLD_NOTICE } from "@/lib/trust/artwork"
 import { decideUpload, holdFlag, recordArtworkDecision, uploadContext } from "@/lib/trust/artwork.server"
+import { markupProblem } from "@/lib/artwork_price"
 import { DAILY_UPLOAD_LIMIT } from "@/lib/uploadLimits"
 import { editsFromForm } from "@/lib/imageEdits.server"
 import type { Prisma } from "@prisma/client"
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
   try {
     const rawIp = req.headers.get("x-forwarded-for");
     const ip = rawIp?.split(",")[0]?.trim() || "unknown";
-    if (!rateLimit(ip)) {
+    if (!(await rateLimitAsync(`artwork-upload:${ip}`))) {
       return NextResponse.json({ error: "Too many uploads at once. Wait a minute and try again.", code: "rate_limited" }, { status: 429 });
     }
 
@@ -63,7 +64,9 @@ export async function POST(req: NextRequest) {
     // notification wait for one summary of the whole batch (POST /api/artworks/upload/summary).
     const batch = String(form.get("batch") ?? "") === "1";
     // Photo edits behind imageUrl (POST /api/uploads/edit): kept so the artist can change or reset them later.
-    const imageEdits = editsFromForm(form.get("imageEdits"), { id: payload.id as string, slug: payload.slug as string | undefined });
+    // Only edits our editor signed: a made-up source could be swapped in later as a "reset" without a review.
+    const sentEdits = editsFromForm(form.get("imageEdits"), { id: payload.id as string, slug: payload.slug as string | undefined });
+    const imageEdits = sentEdits && verifyEdit(imageUrl, sentEdits.source, sentEdits.sig) ? sentEdits : null;
 
     if (!title) return NextResponse.json({ error: "Give it a title.", code: "title_required" }, { status: 400 });
     if (!imageUrl) return NextResponse.json({ error: "Add an image first.", code: "image_required" }, { status: 400 });
@@ -77,9 +80,8 @@ export async function POST(req: NextRequest) {
     const markupLarge = parseInt(form.get("markupLarge") as string) || 0;
     const markupXl = parseInt(form.get("markupXl") as string) || 0
     // A markup is what the artist adds on top of the base price, so it can't be negative.
-    if ([markupSmall, markupMedium, markupLarge, markupXl].some((m) => m < 0)) {
-      return NextResponse.json({ error: "Prices can't go below the starting price for each size.", code: "price_too_low" }, { status: 400 })
-    }
+    const badPrice = markupProblem([markupSmall, markupMedium, markupLarge, markupXl])
+    if (badPrice) return NextResponse.json(badPrice, { status: 400 })
     // Limited print run: empty = open edition, otherwise EDITION_MIN..EDITION_MAX prints.
     const editionRaw = String(form.get("editionSize") ?? "").trim()
     const editionSize = editionRaw ? parseInt(editionRaw, 10) : null

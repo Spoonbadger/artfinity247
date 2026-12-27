@@ -432,6 +432,9 @@ function PrinterLine({ o, busy, onRetry }: { o: AdminOrder; busy: boolean; onRet
   const p = o.printer;
   if (!p || p.status === "none") return null;
   if (p.status === "sending") return <p className="t-small mt-1">Sending to printer…</p>;
+  if (p.status === "held") {
+    return o.sentToPrinter ? null : <Link href={`/admin/orders/${o.id}`} title={p.error || undefined} className="mt-1 block text-[13px] font-semibold text-coral hover:underline">Held: sold-out edition</Link>;
+  }
   if (p.status === "failed") {
     return (
       <button type="button" disabled={busy} onClick={onRetry} title={p.error || undefined} className="mt-1 block text-left text-[13px] font-semibold text-coral hover:underline">

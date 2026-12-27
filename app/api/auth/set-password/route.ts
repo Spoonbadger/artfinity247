@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { hash } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "Log in first, then change your password.", code: "not_logged_in" }, { status: 401 });
   }
-  if (!rateLimit(`set-password:${user.id}`, 10)) return NextResponse.json({ error: "Too many tries. Wait a minute and try again.", code: "rate_limited" }, { status: 429 });
+  if (!(await rateLimitAsync(`set-password:${user.id}`, 10))) return NextResponse.json({ error: "Too many tries. Wait a minute and try again.", code: "rate_limited" }, { status: 429 });
 
   let body: any;
   try { body = await req.json(); } catch { body = {}; }

@@ -72,6 +72,16 @@ export function refundsByLine(rows: RefundRow[], reasonOf: (raw: string) => Refu
   return out;
 }
 
+/**
+ * The payout month that must still be unpaid to undo this refund, or null when undoing changes no payout.
+ * Deducted: the adjustment came off adjustMonth. Reversed: the line counted as 0 in its own sale month, and a month
+ * that's paid is never topped up, so the artist wouldn't get the share back.
+ */
+export function undoNeedsUnpaid(r: RefundInfo, saleMonth: string): string | null {
+  if (r.shareCents <= 0) return null;
+  return r.reversed ? saleMonth : r.deducted ? r.adjustMonth : null;
+}
+
 /** A paid-out refund taken off a later payout. cents is negative. */
 export type RefundAdjustment = {
   id: string;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { adminRoleGuard } from "@/lib/adminRoles"
-import { Prisma } from "@prisma/client";
+import { DELETED_MESSAGE, deleteArtwork, isDeletedArt } from "@/lib/artworkDelete";
 import { announceArtworkLive, resolveArtworkAlerts } from "@/lib/artworkLive";
 import { logAdminAction } from "@/lib/audit";
 import { autoChecksFor } from "@/lib/moderation";
@@ -51,6 +51,7 @@ export async function PATCH(
 
     const before = await prisma.artwork.findUnique({ where: { id }, select: { status: true, title: true, artistId: true, flaggedReason: true, sensitive: true } });
     if (!before) return new NextResponse("Not found", { status: 404 });
+    if (isDeletedArt(before.flaggedReason)) return new NextResponse(DELETED_MESSAGE, { status: 409 });
 
     let sensitive: string[] | undefined;
     if (action === "approve" && labels === "artist") {
@@ -98,23 +99,15 @@ export async function DELETE(
     const { id } = params;
     const art = await prisma.artwork.findUnique({ where: { id }, select: { title: true, artistId: true, status: true } });
 
-    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      // Detach any order items so historical orders still exist
-      await tx.orderItem.updateMany({
-        where: { artworkId: id },
-        data: { artworkId: null },
-      });
+    if (!art) return new NextResponse("Not found", { status: 404 });
 
-      // TODO: if you want to free Cloudinary storage,
-      // you need to store public_id on Artwork and call cloudinary.uploader.destroy() here.
-
-      await tx.artwork.delete({
-        where: { id },
-      });
-    });
+    // A piece with orders is archived, not deleted, so its sales and unpaid earnings stay (lib/artworkDelete.ts).
+    // TODO: if you want to free Cloudinary storage,
+    // you need to store public_id on Artwork and call cloudinary.uploader.destroy() here.
+    const outcome = await deleteArtwork(prisma, id, "admin");
 
     await resolveArtworkAlerts([id]);
-    if (art) await logAdminAction(admin, "artwork.delete", { type: "artwork", id }, `Deleted “${art.title}”`, { artistId: art.artistId, status: art.status });
+    await logAdminAction(admin, "artwork.delete", { type: "artwork", id }, `Deleted “${art.title}”${outcome === "archived" ? " (kept for its past sales)" : ""}`, { artistId: art.artistId, status: art.status });
     return new NextResponse(null, { status: 204 });
   } catch (err: any) {
     console.error("DELETE /api/admin/moderation/artworks/[id] error:", err);

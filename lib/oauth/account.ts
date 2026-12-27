@@ -7,7 +7,7 @@
 //   4. Otherwise                                                        -> a new person: finish sign-up.
 //      If that artist never confirmed their email, whoever made the page may not own the address
 //      (pre-registration takeover), so the provider wins: the email is marked confirmed, the password is cleared,
-//      every old session is signed out (sessionVersion + 1) and the address gets a heads-up email.
+//      any other connected provider is removed, every old session is signed out (sessionVersion + 1) and the address gets a heads-up email.
 // Closed and suspended accounts never get in (same messages as password login, see loginBlock).
 import { Prisma } from "@prisma/client";
 import type { NextResponse } from "next/server";
@@ -61,7 +61,9 @@ export async function resolveSignIn(provider: ProviderId, p: OAuthProfile): Prom
         await tx.oAuthAccount.create({ data: { artistId: match.id, provider, providerAccountId: p.providerAccountId, email: p.email, lastUsedAt: new Date() } });
         if (!takeover) return match;
         // Unconfirmed page: the provider has just proved who owns the address. Lock out whoever set the password.
+        // That includes any provider account they connected while the email was unconfirmed.
         await tx.passwordResetToken.deleteMany({ where: { artistId: match.id } });
+        await tx.oAuthAccount.deleteMany({ where: { artistId: match.id, NOT: { provider, providerAccountId: p.providerAccountId } } });
         return tx.artist.update({
           where: { id: match.id },
           data: { emailVerifiedAt: new Date(), emailVerifyToken: null, password: null, sessionVersion: { increment: 1 } },
@@ -94,7 +96,7 @@ export async function resolveSignIn(provider: ProviderId, p: OAuthProfile): Prom
   };
 }
 
-export type LinkResult = { ok: true } | { ok: false; code: "already_linked" | "provider_already_connected" | "not_logged_in" | "account_closed" | "account_suspended" };
+export type LinkResult = { ok: true } | { ok: false; code: "already_linked" | "provider_already_connected" | "email_unverified" | "not_logged_in" | "account_closed" | "account_suspended" };
 
 /** Studio "Connect": attach this provider account to the signed-in artist. */
 export async function linkToArtist(artistId: string, provider: ProviderId, p: OAuthProfile): Promise<LinkResult> {
@@ -109,6 +111,10 @@ export async function linkToArtist(artistId: string, provider: ProviderId, p: OA
     await prisma.oAuthAccount.update({ where: { id: existing.id }, data: { lastUsedAt: new Date() } });
     return { ok: true };
   }
+  // An unconfirmed page may be on someone else's address, so nothing can be connected to it yet, unless this provider
+  // vouches for that very address (which confirms it, below).
+  const vouches = p.emailVerified && !!p.email && p.email.toLowerCase() === me.email.toLowerCase();
+  if (!me.emailVerifiedAt && !vouches) return { ok: false, code: "email_unverified" };
   const other = await prisma.oAuthAccount.findFirst({ where: { artistId, provider }, select: { id: true } });
   if (other) return { ok: false, code: "provider_already_connected" };
   try {
@@ -118,7 +124,7 @@ export async function linkToArtist(artistId: string, provider: ProviderId, p: OA
     throw e;
   }
   // The provider vouches for the same address the account uses: that confirms it.
-  if (!me.emailVerifiedAt && p.emailVerified && p.email && p.email === me.email.toLowerCase()) {
+  if (!me.emailVerifiedAt && vouches) {
     await prisma.artist.update({ where: { id: artistId }, data: { emailVerifiedAt: new Date(), emailVerifyToken: null } });
   }
   return { ok: true };

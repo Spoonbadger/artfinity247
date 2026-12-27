@@ -3,7 +3,7 @@
 // Sets the short-lived af_oauth cookie (state, PKCE verifier, nonce) and sends the browser to the provider.
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { appBase, cleanNext, flowCookieOptions, pkcePair, randomToken, redirectUri, sealFlow } from "@/lib/oauth/flow";
 import { getProvider } from "@/lib/oauth/providers";
 
@@ -22,7 +22,7 @@ export async function GET(req: Request, { params }: { params: { provider: string
   if (!provider) return back("unavailable");
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!rateLimit(`oauth-start:${ip}`)) return new NextResponse("Too many requests", { status: 429 });
+  if (!(await rateLimitAsync(`oauth-start:${ip}`))) return new NextResponse("Too many requests", { status: 429 });
 
   let linkArtistId: string | null = null;
   if (mode === "link") {

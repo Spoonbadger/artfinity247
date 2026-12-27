@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { activeUserGuard } from "@/lib/auth";
+import { NOT_DELETED } from "@/lib/artworkDelete";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
 
   const [art, collections] = await Promise.all([
     prisma.artwork.findMany({
-      where: { artistId: user.id, OR: [{ title: ci }, { slug: ci }] },
+      where: { artistId: user.id, OR: [{ title: ci }, { slug: ci }], AND: NOT_DELETED },
       take: 8,
       orderBy: { createdAt: "desc" },
       select: { id: true, title: true, slug: true, status: true },

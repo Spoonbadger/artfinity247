@@ -8,7 +8,8 @@
 //   replace  an earlier edit result of the same source to delete (re-editing before publishing)
 //   -> { url, width, height, printable, printableSig, edits }  same shape as POST /api/uploads, so the artwork
 //      routes trust the print sizes; `edits` (with `source`) goes on the artwork as imageEdits, or null when the
-//      edits change nothing (then url = source).
+//      edits change nothing (then url = source). edits.sig proves this result came from `source`; without it the
+//      artwork routes treat the image as a brand new one.
 // The edits run with sharp on the full-resolution private original (lib/imageEdits.server.ts), and the result goes
 // through the normal pipeline (lib/uploadPipeline.ts): a new private original, a 1600px public preview, print sizes.
 // The source upload is left alone, so "Reset edits" can go back to it.
@@ -21,7 +22,7 @@ import { applyEdits, uprightSize } from "@/lib/imageEdits.server";
 import { isIdentity, parseEdits, type StoredEdits } from "@/lib/imageEdits";
 import { artistUploadTarget, processUpload } from "@/lib/uploadPipeline";
 import { printableFor } from "@/lib/printSizes";
-import { signPrintable } from "@/lib/printSign";
+import { signEdit, signPrintable } from "@/lib/printSign";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -97,7 +98,7 @@ export async function POST(req: NextRequest) {
     const saved = await processUpload(out.data, "edited.jpg", artistUploadTarget(user));
     console.info("[photo-edit]", JSON.stringify({ user: user.id, from: `${sourceW}x${sourceH}`, to: `${out.width}x${out.height}`, ms: Date.now() - t0, original: img.original }));
     await tidy();
-    const stored: StoredEdits = { v: 1, source, sourceW, sourceH, ...edits };
+    const stored: StoredEdits = { v: 1, source, sourceW, sourceH, ...edits, sig: signEdit(saved.url, source) };
     return NextResponse.json({ ...saved, edits: stored });
   } catch (e) {
     if ((e as Error)?.message === "too_big") return err("That's bigger than we can print. Crop a little more.", "too_big", 400);

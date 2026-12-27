@@ -11,7 +11,8 @@ import { latePayouts, monthLabel } from "@/lib/balance";
 import { listRequests } from "@/lib/reprints";
 import { TRACKING_SUBJECT } from "@/lib/tracking";
 import { DUPLICATE_PREFIX } from "@/lib/imageHash";
-import { orderNumber } from "@/lib/printer";
+import { isHeld, orderNumber } from "@/lib/printer";
+import { pruneRateLimits } from "@/lib/rateLimit";
 
 const DAY = 86_400_000;
 export const STUCK_AFTER_HOURS = 24;
@@ -28,6 +29,9 @@ export type SweepResult = { current: number; raised: number; resolved: number };
 export async function sweepAdminAlerts(now = new Date()): Promise<SweepResult> {
   const want: RaiseAlertInput[] = [];
 
+  // Housekeeping that rides along once a day: finished rate-limit windows (lib/rateLimit.ts).
+  await pruneRateLimits(now).catch((err) => console.error("[rate-limit] prune failed", err));
+
   // ---- Time-based ----
   const late = await latePayouts(now);
   if (late.length) {
@@ -40,11 +44,11 @@ export async function sweepAdminAlerts(now = new Date()): Promise<SweepResult> {
 
   const stuck = await prisma.order.findMany({
     where: { OR: [{ paymentStatus: "paid" }, { kind: "reprint" }], shippingStatus: "pending", sentToPrinter: false, printerSentAt: null, createdAt: { lt: new Date(now.getTime() - STUCK_AFTER_HOURS * 3_600_000) } },
-    select: { id: true, createdAt: true, shippingName: true, kind: true },
+    select: { id: true, createdAt: true, shippingName: true, kind: true, printerRef: true },
     take: 500,
   });
   for (const o of stuck) {
-    want.push({ kind: "order_stuck", key: alertKey.orderStuck(o.id), title: `${o.kind === "reprint" ? "Reprint" : "Order"} #${orderNumber(o.id)}${o.shippingName ? ` for ${o.shippingName}` : ""} not sent to the printer (since ${day(o.createdAt)})`, link: `/admin/orders/${o.id}`, severity: "normal" });
+    want.push({ kind: "order_stuck", key: alertKey.orderStuck(o.id), title: `${o.kind === "reprint" ? "Reprint" : "Order"} #${orderNumber(o.id)}${o.shippingName ? ` for ${o.shippingName}` : ""} ${isHeld(o.printerRef) ? "held back from the printer, a limited edition print had sold out: refund the buyer or send it by hand" : "not sent to the printer"} (since ${day(o.createdAt)})`, link: `/admin/orders/${o.id}`, severity: "normal" });
   }
 
   const shipped = await prisma.order.findMany({ where: { shippingStatus: "shipped" }, select: { id: true, createdAt: true, shippingName: true }, take: 2000 });

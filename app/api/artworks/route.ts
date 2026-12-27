@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_ARTWORK, pageParams } from "@/lib/publicArtwork";
 
 export const dynamic = "force-dynamic"
 
 // Public listings only ever show approved work (pending/rejected stay private).
 const PUBLIC = { status: "APPROVED" as const, artist: { closedAt: null, suspendedAt: null } }
 
+const COLUMNS = Object.keys(PUBLIC_ARTWORK).map((c) => `a."${c}"`).join(", ")
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const page = Math.max(parseInt(searchParams.get("page") || "1", 10), 1);
-    const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "12", 10), 1), 48);
-    const skip = (page - 1) * limit;
+    const { limit, skip } = pageParams(searchParams, 48);
     const sort = searchParams.get("sort") || "newest";
 
     let artworks, total
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
     if (sort === "random") {
       // raw SQL for random ordering
       artworks = await prisma.$queryRawUnsafe<any[]>(`
-        SELECT a.*, ar."name" as "artistName", ar."slug" as "artistSlug"
+        SELECT ${COLUMNS}, ar."name" as "artistName", ar."slug" as "artistSlug"
         FROM "Artwork" a
         LEFT JOIN "Artist" ar ON a."artistId" = ar."id"
         WHERE a."status" = 'APPROVED' AND ar."closedAt" IS NULL AND ar."suspendedAt" IS NULL
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
           where: PUBLIC,
           take: limit,
           orderBy,
-          include: { artist: { select: { name: true, slug: true } } },
+          select: { ...PUBLIC_ARTWORK, artist: { select: { name: true, slug: true } } },
         }),
         prisma.artwork.count({ where: PUBLIC }),
       ]);

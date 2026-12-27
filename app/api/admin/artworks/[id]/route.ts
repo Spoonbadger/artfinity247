@@ -7,13 +7,14 @@ import { prisma } from "@/lib/prisma";
 import { adminRoleGuard } from "@/lib/adminRoles";
 import { parseSensitive } from "@/components/studio/sensitive";
 import { logAdminAction } from "@/lib/audit";
+import { markupAllowed } from "@/lib/artwork_price";
+import { DELETED_MESSAGE, isDeletedArt } from "@/lib/artworkDelete";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
 const MARKUPS = ["markupSmall", "markupMedium", "markupLarge", "markupXl"] as const;
-const MAX_MARKUP_CENTS = 1_000_000; // $10,000
 
 const SELECT = {
   id: true, title: true, slug: true, description: true, imageUrl: true, status: true, sensitive: true,
@@ -60,7 +61,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   for (const k of MARKUPS) {
     if (body[k] === undefined) continue;
     const v = Number(body[k]);
-    if (!Number.isInteger(v) || v < 0 || v > MAX_MARKUP_CENTS) return fail("Markups must be whole cents between $0 and $10,000.");
+    if (!markupAllowed(v)) return fail("Markups must be whole cents between $0 and $10,000.");
     data[k] = v;
   }
   if (body.status !== undefined) {
@@ -77,6 +78,11 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (body.sensitive !== undefined) data.sensitive = parseSensitive(body.sensitive);
 
   if (!Object.keys(data).length) return fail("Nothing to save.");
+
+  if (data.status) {
+    const was = await prisma.artwork.findUnique({ where: { id: params.id }, select: { flaggedReason: true } });
+    if (isDeletedArt(was?.flaggedReason)) return fail(DELETED_MESSAGE, 409);
+  }
 
   try {
     const artwork = await prisma.artwork.update({ where: { id: params.id }, data, select: SELECT });

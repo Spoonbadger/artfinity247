@@ -9,6 +9,26 @@ import { claimEditionNumbers } from "@/lib/editions";
 import { preservedSplit } from "@/lib/collectorRewards";
 import { orderIdFrom, shippingFrom } from "@/lib/checkoutSession";
 
+/**
+ * Every line item of a session, product expanded (so product.metadata is available). Stripe hands back 10 by default
+ * and 100 at most per call, so keep asking until there are no more.
+ */
+export async function allLineItems(stripe: Pick<Stripe, "checkout">, sessionId: string): Promise<{ data: Stripe.LineItem[] }> {
+  const data: Stripe.LineItem[] = []
+  for (;;) {
+    const page = await stripe.checkout.sessions.listLineItems(sessionId, {
+      limit: 100,
+      expand: ['data.price.product'],
+      ...(data.length ? { starting_after: data[data.length - 1].id } : {}),
+    })
+    data.push(...page.data)
+    if (!page.has_more || !page.data.length) return { data }
+  }
+}
+
+/** Order.printerRef on an order that bought more of a limited edition than was left (lib/printer.ts printerState). */
+export const OVERSOLD_HOLD = "held: A limited edition print in it had sold out."
+
 /** An artist buying their own prints at cost (/studio/bulk): no split, and the artist's own shipping address. */
 export type BulkOrder = { kind: "bulk"; bulkArtistId: string; shippingName: string | null; shippingAddress: string | null };
 
@@ -126,20 +146,26 @@ export async function recordCheckoutOrder(
     if (itemsToCreate.length > 0) {
       // Limited editions: number the prints inside one transaction that locks each artwork.
       // Stripe already took the money, so a line that no longer fits (two checkouts racing for
-      // the last prints) is still recorded, without a number, and logged for a refund.
+      // the last prints) is still recorded, without a number, and the order is held back from the print lab for a refund.
       let oversold = false
       await db.$transaction(async (tx) => {
+        // Two deliveries of the same event can both have counted 0 above. The first one in holds the order's row until
+        // its items are saved; the other waits here, then sees them.
+        await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${order.id} FOR UPDATE`
+        if (await tx.orderItem.count({ where: { orderId: order.id } })) return
         const { numbers, shortfalls } = await claimEditionNumbers(tx, itemsToCreate.map((it) => ({ artworkId: it.artworkId, quantity: it.quantity })))
         if (shortfalls.length) {
           oversold = true
           console.error("EDITION OVERSOLD: refund needed", { orderId: order.id, shortfalls })
+          // Saved with the items, so a Stripe retry can't send it either. An admin can still send it by hand.
+          await tx.order.update({ where: { id: order.id }, data: { printerRef: OVERSOLD_HOLD } })
         }
         await tx.orderItem.createMany({ data: itemsToCreate.map((it, i) => ({ ...it, editionNumber: numbers[i] })) })
       })
       // An admin has to refund it: an urgent alert, not just a log line. Loaded on demand so the pure tests stay light.
       if (oversold) {
         const { raiseAlert, alertKey } = await import("@/lib/alerts")
-        await raiseAlert({ kind: "edition_oversold", key: alertKey.editionOversold(order.id), title: `Order ${order.id.slice(-6).toUpperCase()} bought a limited edition print that had sold out. Refund the buyer.`, link: `/admin/orders/${order.id}`, severity: "urgent" })
+        await raiseAlert({ kind: "edition_oversold", key: alertKey.editionOversold(order.id), title: `Order ${order.id.slice(-6).toUpperCase()} bought a limited edition print that had sold out. It's held back from the print lab: refund the buyer, or send it by hand.`, link: `/admin/orders/${order.id}`, severity: "urgent" })
       }
     }
   }

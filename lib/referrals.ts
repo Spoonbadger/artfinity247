@@ -134,6 +134,15 @@ export async function recordDeviceSignal(artistId: string, req: Request, kind: "
   return device;
 }
 
+/** Whether this browser (device cookie) has signed in to this artist's account before. Never throws. */
+export async function isKnownDevice(artistId: string, req: Request): Promise<boolean> {
+  const device = cookieFrom(req, DEVICE_COOKIE);
+  if (!device) return false;
+  const row = await prisma.message.findFirst({ where: { artistId, direction: SIGNAL_DIRECTION, email: SIGNAL_EMAIL }, select: { body: true } }).catch(() => null);
+  const { signup, seen } = parseSignals(row?.body);
+  return [signup, ...seen].some((s) => s?.dev === fp("dev", device));
+}
+
 export const deviceCookie = (value: string) => ({
   name: DEVICE_COOKIE,
   value,

@@ -22,6 +22,17 @@ export function orderIdFrom(metadata: Record<string, string> | null | undefined)
 /** "XX1KP4", the code buyers see on the thank-you page and in emails (lib/orderText.ts orderCode). */
 export const codeOf = (orderId: string) => orderId.slice(-6).toUpperCase();
 
+/**
+ * What the orders webhook does with a Checkout event. Some payment methods (bank debits) take days: Stripe sends
+ * completed while the session is still "unpaid", then async_payment_succeeded or async_payment_failed. Nothing is
+ * recorded, emailed or printed until the money is there; a failed payment needs nothing undone.
+ */
+export function checkoutEventAction(type: string, paymentStatus: string | null | undefined): "fulfil" | "wait" | "failed" | null {
+  if (type === "checkout.session.async_payment_failed") return "failed";
+  if (type !== "checkout.session.completed" && type !== "checkout.session.async_payment_succeeded") return null;
+  return paymentStatus === "unpaid" ? "wait" : "fulfil";
+}
+
 type Address = { line1?: string | null; line2?: string | null; city?: string | null; state?: string | null; postal_code?: string | null; country?: string | null };
 type ShippingDetails = { name?: string | null; address?: Address | null } | null | undefined;
 type SessionLike = {

@@ -1,6 +1,6 @@
 // POST /api/admin/reprints/:id  { action: "approve" | "refund" | "decline", note? }
 // approve: creates a zero-charge reprint order (kind "reprint") for the printer, emails the buyer.
-// refund: marks it refunded (the refund itself is done in Stripe for now), emails the buyer.
+// refund: closes it as refunded and emails the buyer. Refused until the refund is recorded on the order page.
 // decline: needs a note for the buyer, emails them.
 import { NextRequest, NextResponse } from "next/server";
 import { decideRequest, ReprintError, type Decision } from "@/lib/reprints";

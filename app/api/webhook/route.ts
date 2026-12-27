@@ -9,8 +9,8 @@ import { markRewardUsed } from "@/lib/collectorRewards"
 import { reportError } from "@/lib/monitor"
 import { markScanPaid } from "@/lib/scanning.server"
 import { markCodeOrderPaid } from "@/lib/codePrints"
-import { shippingFrom } from "@/lib/checkoutSession"
-import { recordCheckoutOrder, type BulkOrder } from "@/lib/checkoutOrder"
+import { checkoutEventAction, shippingFrom } from "@/lib/checkoutSession"
+import { allLineItems, recordCheckoutOrder, type BulkOrder } from "@/lib/checkoutOrder"
 import { alertKey, raiseAlert } from "@/lib/alerts"
 
 export const dynamic = "force-dynamic"
@@ -51,10 +51,17 @@ export async function POST(req: NextRequest) {
     return new Response(`Webhook error: ${(err as Error).message}`, { status: 400 })
   }
 
-  if (event.type === 'checkout.session.completed') {
+  if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded' || event.type === 'checkout.session.async_payment_failed') {
     console.log("EVENT TYPE:", event.type)
 
     const session = event.data.object as Stripe.Checkout.Session
+
+    // Paid later (a bank debit): completed comes first, still unpaid. Wait for async_payment_succeeded (lib/checkoutSession.ts).
+    const action = checkoutEventAction(event.type, session.payment_status)
+    if (action !== "fulfil") {
+      console.log("[webhook] checkout not paid", session.id, action)
+      return new Response(null, { status: 200 })
+    }
 
     // Infinity subscriptions are not print orders: /api/webhook/billing handles them (lib/billing.ts).
     if (session.mode === 'subscription') return new Response(null, { status: 200 })
@@ -99,8 +106,7 @@ export async function POST(req: NextRequest) {
       const order = await recordCheckoutOrder(prisma, session, {
         buyerEmail,
         bulk,
-        // Line items with product expanded (so product.metadata is available)
-        listLineItems: () => stripe.checkout.sessions.listLineItems(session.id, { expand: ['data.price.product'] }),
+        listLineItems: () => allLineItems(stripe, session.id),
       })
 
       // Buyer ticked "Email me when … posts new work": a confirmed follow per artist (upsert, retry-safe).
@@ -127,7 +133,8 @@ export async function POST(req: NextRequest) {
       }
 
       // 4) Work order to the print lab (lib/printer.ts). Sent once per order; never throws, so a lab
-      //    problem never fails the webhook. Failures show in /admin/orders with a Retry button.
+      //    problem never fails the webhook. Failures show in /admin/orders with a Retry button. An order holding an
+      //    oversold edition was marked held above, so it's skipped here until an admin sends it.
       if (session.payment_status === "paid") {
         const wo = await sendWorkOrder(order.id)
         if (wo.status === "failed") console.error("Work order not sent", order.id, wo.error)

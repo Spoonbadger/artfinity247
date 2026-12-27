@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { artPath } from "@/lib/urls";
 import { StudioPage } from "@/components/studio/StudioPage";
 import { EmptyState } from "@/components/studio/EmptyState";
+import ResendConfirmButton from "@/components/studio/ResendConfirmButton";
 import { UrlPicker } from "@/components/money/SortSelect";
 import { requireArtist, STUDIO_TZ, usd } from "../_lib/data";
 import { orderItems, summaryOf } from "@/lib/codePrints";
@@ -18,7 +19,9 @@ const SIZE: Record<string, string> = { S: "Small", M: "Medium", L: "Large", XL: 
 // Prints this artist bought from other artists (matched by account email).
 export default async function PurchasesPage({ searchParams }: { searchParams: { sort?: string } }) {
   const artist = await requireArtist("/studio/purchases");
-  const items = await prisma.orderItem.findMany({
+  // Anyone can type any email at sign-up, so orders only show once the address is confirmed.
+  const confirmed = !!artist.emailVerifiedAt;
+  const items = !confirmed ? [] : await prisma.orderItem.findMany({
     where: { order: { email: { equals: artist.email, mode: "insensitive" } } },
     orderBy: { order: { createdAt: "desc" } },
     select: {
@@ -76,7 +79,15 @@ export default async function PurchasesPage({ searchParams }: { searchParams: { 
           {items.length > 0 && <h2 className="mt-3 t-card">Prints</h2>}
         </section>
       )}
-      {items.length === 0 ? (
+      {!confirmed ? (
+        <EmptyState
+          title="Confirm your email to see your prints"
+          body={<>We match orders to <b>{artist.email}</b>. Click the link we sent there and they show up here.</>}
+          secondary={{ label: "Wrong email?", href: "/studio/page#account-details" }}
+        >
+          <ResendConfirmButton email={artist.email} />
+        </EmptyState>
+      ) : items.length === 0 ? (
         <EmptyState
           title={codeOrders.length ? "No prints bought yet" : "No purchases yet"}
           body={<>Prints you buy show up here. We match orders to <b>{artist.email}</b>.</>}

@@ -1,11 +1,15 @@
 // Bulk orders: an artist orders their own prints at cost, to sell in person (markets, shows).
 // Client-safe (no DB). The server re-prices with the same functions; client numbers are ignored.
-import { COSTS, type PrintSize } from "@/lib/revenue";
+import { COSTS, paymentFeeCents, type PrintSize } from "@/lib/revenue";
 
 // ---- Business decisions (not final; the owner hasn't set these yet) ----
-/** Flat handling fee added once per bulk order, in cents. */
+/** Handling fee added once per bulk order, in cents. The least it is: bigger orders add the card fee (bulkFloor). */
 export const BULK_HANDLING_FEE_CENTS = 500;
-/** Volume discount on production cost, by total prints in the order. Highest tier that fits wins. */
+/**
+ * Volume discount on production cost, by total prints in the order. Highest tier that fits wins, but only when the
+ * order still covers its costs. Prints are already sold at cost, so today neither tier ever does: they lost money (10
+ * Medium cost Artfinity $13.28, 25 framed XL $537.67) and are off until the costs or the fee above change.
+ */
 export const BULK_TIERS: { min: number; pct: number }[] = [
   { min: 25, pct: 10 },
   { min: 10, pct: 5 },
@@ -33,9 +37,17 @@ export function bulkTier(prints: number) {
   return BULK_TIERS.find((t) => prints >= t.min) ?? null;
 }
 
+/** The least a bulk order can come to: what the prints cost, plus the card fee on the total (2.9% + 30c). */
+export function bulkFloor(costCents: number) {
+  if (costCents <= 0) return 0;
+  let total = Math.ceil((costCents + COSTS.STRIPE_FIXED) / (1 - COSTS.STRIPE_PERCENT));
+  while (total - paymentFeeCents(total) < costCents) total++;
+  return total;
+}
+
 /** The next tier up, and how many more prints reach it. */
 export function nextBulkTier(prints: number) {
-  const next = [...BULK_TIERS].sort((a, b) => a.min - b.min).find((t) => prints < t.min);
+  const next = [...BULK_TIERS_ON].sort((a, b) => a.min - b.min).find((t) => prints < t.min);
   return next ? { ...next, more: next.min - prints } : null;
 }
 
@@ -43,16 +55,20 @@ export type BulkLineIn = { size: PrintSize; framed: boolean; quantity: number };
 
 export function bulkQuote(lines: BulkLineIn[]) {
   const prints = lines.reduce((n, l) => n + l.quantity, 0);
-  const tier = bulkTier(prints);
-  const pct = tier?.pct ?? 0;
-  const priced = lines.map((l) => {
+  const price = (off: number) => lines.map((l) => {
     const unit = bulkUnitCost(l.size, l.framed);
-    const unitAfter = Math.round((unit * (100 - pct)) / 100);
+    const unitAfter = Math.round((unit * (100 - off)) / 100);
     return { unit, unitAfter, lineTotal: unitAfter * l.quantity };
   });
-  const subtotal = lines.reduce((n, l, i) => n + priced[i].unit * l.quantity, 0);
-  const production = priced.reduce((n, p) => n + p.lineTotal, 0);
-  const handling = prints > 0 ? BULK_HANDLING_FEE_CENTS : 0;
+  const sum = (ls: { lineTotal: number }[]) => ls.reduce((n, p) => n + p.lineTotal, 0);
+  const subtotal = sum(price(0)); // = what the prints cost Artfinity
+  const floor = bulkFloor(subtotal);
+  // No volume discount on an order it would put below cost.
+  const tierPct = bulkTier(prints)?.pct ?? 0;
+  const pct = sum(price(tierPct)) + BULK_HANDLING_FEE_CENTS >= floor ? tierPct : 0;
+  const priced = price(pct);
+  const production = sum(priced);
+  const handling = prints > 0 ? Math.max(BULK_HANDLING_FEE_CENTS, floor - production) : 0;
   const total = production + handling;
   return {
     lines: priced,
@@ -69,3 +85,6 @@ export function bulkQuote(lines: BulkLineIn[]) {
 }
 
 export type BulkQuote = ReturnType<typeof bulkQuote>;
+
+/** The tiers some order can really get (the cheapest one that reaches it does). Only these are advertised. */
+export const BULK_TIERS_ON = BULK_TIERS.filter((t) => bulkQuote([{ size: "S", framed: false, quantity: t.min }]).discountPct === t.pct);

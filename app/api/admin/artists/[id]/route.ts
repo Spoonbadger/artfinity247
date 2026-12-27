@@ -174,6 +174,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         if (await emailTaken(email, artist.id)) return fail("Another account uses that email.", 409);
         // New address: unconfirmed until they click the link; old sessions end (they carry the old email).
         await prisma.artist.update({ where: { id: artist.id }, data: { email, emailVerifiedAt: null, emailVerifyToken: null, sessionVersion: { increment: 1 } } });
+        // Reset links already sent went to the old address; they must not confirm the new one.
+        await prisma.passwordResetToken.deleteMany({ where: { artistId: artist.id } });
         const sent = await sendVerifyEmail(artist.id);
         await logAdminAction(admin, "artist.change_email", target, `Changed email from ${artist.email} to ${email}`, { from: artist.email, to: email, confirmationSent: sent });
         return NextResponse.json({ ok: true, message: sent ? `Email changed. Confirmation sent to ${email}.` : "Email changed, but the confirmation didn't send. Use “Resend confirmation”." });
@@ -188,7 +190,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
           changes.artist_name = { from: name, to: v };
         }
         if (typeof input.handle === "string" && input.handle.trim().replace(/^@/, "").toLowerCase() !== artist.slug.toLowerCase()) {
-          const slug = await validHandle(input.handle);
+          const slug = await validHandle(input.handle, artist.id);
           data.slug = slug;
           changes.handle = { from: artist.slug, to: slug };
         }

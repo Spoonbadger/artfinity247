@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { logAdminAction } from "@/lib/audit";
 import { itemBreakdown } from "@/lib/sales";
 import { activeRefunds, recordRefund, undoRefund, REFUND_ACTION, REFUND_UNDO_ACTION } from "@/lib/refunds";
+import { undoNeedsUnpaid } from "@/lib/refundMath";
 import { nextUnpaidMonth, utcMonth } from "@/lib/balance";
 import { REFUND_REASON_LABEL, isRefundReason, refundEffect, refundPolicy } from "@/lib/refundPolicy";
 import { decideRequest, requestsForOrder, ReprintError } from "@/lib/reprints";
@@ -88,10 +89,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       const item = order.items.find((i) => i.id === input.itemId);
       const r = item ? (await activeRefunds([order.id])).get(item.id) : undefined;
       if (!item || !r) return fail("That line isn't refunded.", 409);
-      // A Refund adjustment that already came off a payout can't silently come back.
-      if (r.deducted && r.adjustMonth && r.artistId) {
-        const p = await prisma.payout.findUnique({ where: { artistId_month: { artistId: r.artistId, month: r.adjustMonth } }, select: { paidAt: true } });
-        if (p?.paidAt) return fail(`The refund adjustment already came off the artist's ${r.adjustMonth} payout. Unmark that payout first, or settle it with the artist by hand.`, 409);
+      // A share that was already left out of (or came off) a payout can't silently come back.
+      const month = undoNeedsUnpaid(r, utcMonth(order.createdAt));
+      if (month && r.artistId) {
+        const p = await prisma.payout.findUnique({ where: { artistId_month: { artistId: r.artistId, month } }, select: { paidAt: true } });
+        if (p?.paidAt) return fail(`${r.reversed ? `The artist's ${month} payout already went out without this share.` : `The refund adjustment already came off the artist's ${month} payout.`} Unmark that payout first, or settle it with the artist by hand.`, 409);
       }
       await undoRefund(item.id, admin.email || "");
       await logAdminAction(admin, REFUND_UNDO_ACTION, { type: "order", id: order.id }, `Cancelled the refund on “${item.title || "print"}”`,

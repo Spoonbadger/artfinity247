@@ -245,7 +245,7 @@ the matching variable.
 
 | URL | Listen to | Events | Secret goes in |
 | --- | --- | --- | --- |
-| `https://theartfinity.com/api/webhook` | Your account | `checkout.session.completed` | `STRIPE_WEBHOOK_SECRET` |
+| `https://theartfinity.com/api/webhook` | Your account | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `charge.dispute.created` | `STRIPE_WEBHOOK_SECRET` |
 | `https://theartfinity.com/api/webhook/connect` | **Connected accounts** | `account.updated`, `account.application.deauthorized` | `STRIPE_CONNECT_WEBHOOK_SECRET` |
 | `https://theartfinity.com/api/webhook/billing` | Your account | `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed` | `STRIPE_BILLING_WEBHOOK_SECRET` |
 

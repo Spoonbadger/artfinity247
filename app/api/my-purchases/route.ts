@@ -15,16 +15,21 @@ async function getUserFromCookie(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   const user = await getUserFromCookie(req)
-  if (!user?.email) {
+  if (!user?.id) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 })
   }
 
+  // Orders are matched by email, so the address has to be confirmed. Read from the database: the cookie's can be stale.
+  const me = await prisma.artist.findUnique({ where: { id: user.id }, select: { email: true, emailVerifiedAt: true } })
+  if (!me?.emailVerifiedAt) {
+    return NextResponse.json({ error: "Confirm your email first, then your purchases show up here.", code: "email_unverified" }, { status: 403 })
+  }
 
   const items = await prisma.orderItem.findMany({
     where: {
       order: {
         email: {
-          equals: user.email,
+          equals: me.email,
           mode: "insensitive", // Postgres: case-insensitive compare
         },
       },

@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { artPath } from "@/lib/urls";
 import { artistSplitNow, getSales, requireArtist, usd } from "../../_lib/data";
 import { soldCount } from "@/lib/editions";
+import { isDeletedArt } from "@/lib/artworkDelete";
 import { formLabels, latestLabels } from "@/lib/labelStatus";
 import { partnerChoices, placeOptions } from "@/lib/artistPlaces";
 import HangingCard from "@/components/places/HangingCard";
@@ -21,11 +22,11 @@ export default async function EditArtPage({ params }: { params: { slug: string }
   const artist = await requireArtist(`/studio/art/${slug}`);
   const art = await prisma.artwork.findUnique({
     where: { slug },
-    select: { id: true, slug: true, title: true, description: true, imageUrl: true, sensitive: true, markupSmall: true, markupMedium: true, markupLarge: true, markupXl: true, editionSize: true, printableSizes: true, imageEdits: true, artistId: true },
+    select: { id: true, slug: true, title: true, description: true, imageUrl: true, sensitive: true, markupSmall: true, markupMedium: true, markupLarge: true, markupXl: true, editionSize: true, printableSizes: true, imageEdits: true, artistId: true, flaggedReason: true },
   });
   // Only the owner can edit; anyone else gets a 404 rather than a hint that it exists.
-  if (!art || !art.slug || art.artistId !== artist.id) notFound();
-  const { artistId, id, ...rest } = art;
+  if (!art || !art.slug || art.artistId !== artist.id || isDeletedArt(art.flaggedReason)) notFound();
+  const { artistId, id, flaggedReason, ...rest } = art;
   const [sold, split, sales, scans, labels, places, partners, hangs] = await Promise.all([
     soldCount(id),
     artistSplitNow(artist.id),

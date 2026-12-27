@@ -5,6 +5,9 @@ import type Stripe from "stripe";
 import { applyDiscount, isPrintSize, priceFor, SIZE_LABEL, sizeInches, type PrintSize } from "@/components/art/pricing";
 import { TAX_CODE } from "@/lib/tax";
 
+/** Different lines in one order, like bulk orders (lib/bulk.ts BULK_MAX_LINES). */
+export const MAX_CART_LINES = 20;
+
 export type Line = {
   art: { id: string; slug: string; title: string; imageUrl: string; artistId: string; artistName: string; editionSize: number | null };
   size: PrintSize;

@@ -4,6 +4,7 @@ import { adminRoleGuard } from "@/lib/adminRoles";
 import { prisma } from "@/lib/prisma";
 import { announceArtworkLive, resolveArtworkAlerts } from "@/lib/artworkLive";
 import { logAdminAction } from "@/lib/audit";
+import { isDeletedArt } from "@/lib/artworkDelete";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -22,6 +23,7 @@ export async function POST(req: NextRequest) {
   const arts = await prisma.artwork.findMany({ where: { id: { in: ids } }, select: { id: true, title: true, status: true, artistId: true, flaggedReason: true } });
   const done: string[] = [];
   for (const a of arts) {
+    if (isDeletedArt(a.flaggedReason)) continue; // kept only for its past sales
     try {
       await prisma.artwork.update({
         where: { id: a.id },

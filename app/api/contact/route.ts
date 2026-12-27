@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { resend } from "@/lib/resend";
 
 export const runtime = "nodejs";
@@ -7,22 +8,13 @@ export const dynamic = "force-dynamic";
 const TO = process.env.CONTACT_EMAIL || "contact@theartfinity.com";
 const TOPICS = ["order", "artist", "other"] as const;
 
-// 5 messages per IP per 10 minutes.
-const hits = new Map<string, { n: number; t: number }>();
-function allowed(ip: string) {
-  const now = Date.now();
-  const e = hits.get(ip);
-  if (!e || now - e.t > 10 * 60_000) { hits.set(ip, { n: 1, t: now }); return true; }
-  e.n++;
-  return e.n <= 5;
-}
-
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** POST /api/contact {name, email, topic, message, website(honeypot)} → {ok} */
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!allowed(ip)) return NextResponse.json({ ok: false, error: "Too many messages. Try again in a few minutes." }, { status: 429 });
+  // 5 messages per IP per 10 minutes.
+  if (!(await rateLimitAsync(`contact:${ip}`, 5, 10 * 60_000))) return NextResponse.json({ ok: false, error: "Too many messages. Try again in a few minutes." }, { status: 429 });
 
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ ok: false, error: "Bad request." }, { status: 400 }); }

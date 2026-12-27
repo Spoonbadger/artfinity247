@@ -6,8 +6,10 @@ import Busboy from 'busboy'
 import { toNodeReadable } from '@/lib/toNodeReadables'
 import { parseSensitive } from '@/components/studio/sensitive'
 import { EDITION_MAX, EDITION_MIN, soldCount } from '@/lib/editions'
+import { markupProblem } from '@/lib/artwork_price'
+import { isDeletedArt } from '@/lib/artworkDelete'
 import { parsePrintable } from '@/lib/printSizes'
-import { verifyPrintable } from '@/lib/printSign'
+import { verifyEdit, verifyPrintable } from '@/lib/printSign'
 import { alertArtworkNeedsReview } from '@/lib/artworkLive'
 import { checkUpload, duplicateOfId } from '@/lib/imageHash'
 import { saveAutoCheck, screenUpload, type Screened } from '@/lib/moderation'
@@ -57,24 +59,44 @@ export async function POST(
       return NextResponse.json({ error: "That piece isn't yours.", code: "not_your_art" }, { status: 403 })
     }
 
-    if (!artwork || artwork.artistId !== payload.id)
+    if (artwork.artistId !== payload.id || isDeletedArt(artwork.flaggedReason))
       return NextResponse.json({ error: "That piece isn't yours.", code: "not_your_art" }, { status: 403 })
+
+    // Prices: a field left out (or not a number) keeps what it was. Same limits as an upload (lib/artwork_price.ts).
+    const markupFrom = (raw: string | null, was: number | null) => {
+      const v = parseInt(raw ?? "", 10)
+      return Number.isNaN(v) ? was : v
+    }
+    const markups = {
+      markupSmall: markupFrom(markupSmall, artwork.markupSmall),
+      markupMedium: markupFrom(markupMedium, artwork.markupMedium),
+      markupLarge: markupFrom(markupLarge, artwork.markupLarge),
+      markupXl: markupFrom(markupXl, artwork.markupXl),
+    }
+    const badPrice = markupProblem(Object.values(markups).map((m) => m ?? 0))
+    if (badPrice) return NextResponse.json(badPrice, { status: 400 })
 
     // A new image: re-check print sizes and rights, like a new upload.
     const newImage = !!imageUrl && imageUrl !== artwork.imageUrl
     // Photo edits (POST /api/uploads/edit). Left out: kept, unless the image itself was swapped for another.
     const oldEdits = parseStored(artwork.imageEdits)
     const sentEdits = editsFromForm(form.get("imageEdits"), { id: payload.id, slug: payload.slug }, [artwork.imageUrl, oldEdits?.source])
-    const nextEdits = sentEdits !== undefined ? sentEdits : newImage ? null : oldEdits
+    // Edits count only with the editor's signature for this exact image and source (lib/printSign.ts), so an unrelated
+    // photo can't be passed off, now or later through a "reset", as an edit of the approved one.
+    const sentOk = !sentEdits || verifyEdit(imageUrl || artwork.imageUrl, sentEdits.source, sentEdits.sig)
+    const nextEdits = sentEdits !== undefined && sentOk ? sentEdits : newImage ? null : oldEdits
     // An edit of this piece's own photo (or a reset back to it) is the same picture: no new rights box, no new review.
-    const derived = newImage && ((!!nextEdits && (nextEdits.source === artwork.imageUrl || nextEdits.source === oldEdits?.source)) || (!!oldEdits && imageUrl === oldEdits.source))
+    const oldOk = !!oldEdits && verifyEdit(artwork.imageUrl, oldEdits.source, oldEdits.sig)
+    const derived = newImage && ((!!nextEdits && (nextEdits.source === artwork.imageUrl || (oldOk && nextEdits.source === oldEdits.source))) || (oldOk && imageUrl === oldEdits.source))
+    // Says it's an edit or a reset but can't prove it (forged, or edited before signatures): a person looks at it again.
+    const unproven = newImage && !derived && ((!!sentEdits && !sentOk) || (!!oldEdits && (imageUrl === oldEdits.source || nextEdits?.source === oldEdits.source)))
     let imageData: { printableSizes: string[]; ownershipConfirmedAt: Date; status?: "PENDING"; imageHash?: string | null; flaggedReason?: string | null; flaggedBy?: string | null; sensitive?: string[] } | undefined
     let dup: Awaited<ReturnType<typeof checkUpload>> | null = null
     let check: Screened | null = null
     let trust: UploadDecision | null = null
     if (newImage) {
       const printable = parsePrintable(form.get("printable"))
-      if (!derived && String(form.get("ownership") ?? "") !== "yes") {
+      if (!derived && !unproven && String(form.get("ownership") ?? "") !== "yes") {
         return NextResponse.json({ error: "Confirm this is your original work and you hold the rights to sell prints of it.", code: "ownership_required" }, { status: 400 })
       }
       if (!printable || !verifyPrintable(imageUrl!, printable, form.get("printableSig"))) {
@@ -104,7 +126,7 @@ export async function POST(
       const flag = trust ? holdFlag(trust.result, dup.flaggedReason, mod.flaggedReason) : dup.flaggedReason || mod.flaggedReason
       if (flag && artwork.status !== "REJECTED") Object.assign(imageData, { status: "PENDING", flaggedReason: flag, flaggedBy: "system" })
       // Held by today's first-pieces rule: back to review, no flag (as before).
-      else if (trust?.result.decision === "hold" && artwork.status === "APPROVED") imageData.status = "PENDING"
+      else if ((unproven || trust?.result.decision === "hold") && artwork.status === "APPROVED") imageData.status = "PENDING"
       // The old image's duplicate, image-check or trust flag doesn't describe the new one (it stays in review if it was).
       if (!flag && (duplicateOfId(artwork.flaggedReason) || isAutoFlag(artwork.flaggedReason) || isAutoHold(artwork.flaggedReason))) Object.assign(imageData, { flaggedReason: null, flaggedBy: null })
     }
@@ -133,30 +155,7 @@ export async function POST(
       data: {
         title: title ?? artwork.title,
         description: description ?? artwork.description,
-        markupSmall:
-            markupSmall !== null
-              ? Number.isNaN(parseInt(markupSmall, 10))
-              ? artwork.markupSmall
-              : parseInt(markupSmall, 10)
-            : artwork.markupSmall,
-        markupMedium:
-            markupMedium !== null
-              ? Number.isNaN(parseInt(markupMedium, 10))
-              ? artwork.markupMedium
-              : parseInt(markupMedium, 10)
-            : artwork.markupMedium,
-        markupLarge:
-            markupLarge !== null
-              ? Number.isNaN(parseInt(markupLarge, 10))
-              ? artwork.markupLarge
-              : parseInt(markupLarge, 10)
-            : artwork.markupLarge,
-        markupXl:
-            markupXl !== null
-              ? Number.isNaN(parseInt(markupXl, 10))
-              ? artwork.markupXl
-              : parseInt(markupXl, 10)
-            : artwork.markupXl,
+        ...markups,
         imageUrl: imageUrl || artwork.imageUrl,
         ...(sensitiveRaw !== null ? { sensitive: parseSensitive(sensitiveRaw) } : {}),
         ...(editionSize !== undefined ? { editionSize } : {}),
@@ -185,7 +184,7 @@ export async function POST(
     if (check) {
       await saveAutoCheck(updated.id, check)
       if (trust) await recordArtworkDecision(updated.id, { result: trust.result, source: "image_change" })
-      if ((check.decision.outcome === "review" || trust?.result.decision === "hold") && updated.status === "PENDING") await alertArtworkNeedsReview(updated.id)
+      if ((check.decision.outcome === "review" || trust?.result.decision === "hold" || unproven) && updated.status === "PENDING") await alertArtworkNeedsReview(updated.id)
     }
 
     const artist = await prisma.artist.findUnique({

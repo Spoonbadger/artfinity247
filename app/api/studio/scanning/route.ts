@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { activeUserGuard } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { createBooking, ScanError } from "@/lib/scanning.server";
 import { PAINTING_SCANS } from "@/lib/features";
 
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const artist = await prisma.artist.findUnique({ where: { id: user.id }, select: { id: true, closedAt: true, suspendedAt: true } });
   if (!artist || artist.closedAt) return NextResponse.json({ error: "Log in to keep going.", code: "not_logged_in" }, { status: 401 });
   if (artist.suspendedAt) return NextResponse.json({ error: "Your account is paused, so scans can't be booked right now.", code: "account_suspended" }, { status: 403 });
-  if (!rateLimit(`scan-book:${artist.id}`, 10, 60 * 60_000)) return NextResponse.json({ error: "That's a lot of bookings. Wait a bit, or message us.", code: "rate_limited" }, { status: 429 });
+  if (!(await rateLimitAsync(`scan-book:${artist.id}`, 10, 60 * 60_000))) return NextResponse.json({ error: "That's a lot of bookings. Wait a bit, or message us.", code: "rate_limited" }, { status: 429 });
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ error: "Nothing came through. Refresh and try again.", code: "bad_request" }, { status: 400 });
   try {

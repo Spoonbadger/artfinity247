@@ -59,9 +59,9 @@ export async function emailTaken(email: string, exceptId?: string) {
   return !!(await prisma.artist.findFirst({ where: { email: { equals: email, mode: "insensitive" }, ...(exceptId ? { NOT: { id: exceptId } } : {}) }, select: { id: true } }));
 }
 
-export async function validHandle(raw: unknown): Promise<string> {
+export async function validHandle(raw: unknown, forArtistId?: string): Promise<string> {
   const handle = normalizeHandle(String(raw ?? ""));
-  const r = await checkHandle(handle);
+  const r = await checkHandle(handle, forArtistId);
   if (!r.available) {
     const why = r.reason === "taken" ? "is taken" : r.reason === "reserved" ? "is reserved" : r.reason === "offensive" ? "isn't allowed (slurs and profanity)" : "isn't valid (3–30 letters, numbers, dots or underscores)";
     throw new AccountError(`@${handle} ${why}.${r.suggestions?.length ? ` Try @${r.suggestions[0]}.` : ""}`, r.reason === "taken" ? 409 : 400);

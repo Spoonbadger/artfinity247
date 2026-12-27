@@ -18,6 +18,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { cleanNext } from "@/lib/oauth/flow";
 import { emailEnabled, resend } from "@/lib/resend";
 import { SITE_URL } from "@/lib/urls";
 import { emailButton, emailH1, emailP, emailShell, escHtml } from "@/lib/emailShell";
@@ -44,9 +45,8 @@ const sessionKey = () => derivedKey("collector-session");
 
 /** Only same-site paths ("/collector", "/@maya/art/x"), never "//evil.com" or a full URL. */
 export function safeNext(raw: unknown, fallback = "/collector"): string {
-  const s = typeof raw === "string" ? raw.trim() : "";
-  if (!s.startsWith("/") || s.startsWith("//") || s.startsWith("/\\") || s.length > 300 || /[\r\n]/.test(s)) return fallback;
-  return s;
+  const s = typeof raw === "string" ? cleanNext(raw) : null;
+  return s && s.length <= 300 ? s : fallback;
 }
 
 // ---------- Magic link ----------

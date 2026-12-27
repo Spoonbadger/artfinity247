@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getUserFromCookie } from "@/lib/auth";
 import { calcItemProfitCents, type PrintSize } from "@/lib/revenue";
 import { getArtistSplitFor } from "@/lib/revenue";
+import { NOT_DELETED } from "@/lib/artworkDelete";
 
 export const SIZE_LABEL: Record<PrintSize, string> = { S: "Small", M: "Medium", L: "Large", XL: "XL" };
 
@@ -115,7 +116,7 @@ export async function getSales(artistId: string, since?: Date): Promise<Sale[]> 
 
 export async function getArtworks(artistId: string) {
   return prisma.artwork.findMany({
-    where: { artistId },
+    where: { artistId, ...NOT_DELETED },
     orderBy: { createdAt: "desc" },
     select: {
       id: true, slug: true, title: true, imageUrl: true, status: true, sensitive: true, createdAt: true,

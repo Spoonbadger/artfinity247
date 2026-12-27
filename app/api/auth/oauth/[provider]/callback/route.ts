@@ -4,7 +4,7 @@
 // lib/oauth/providers), then logs in, links, or hands a new person to sign-up (lib/oauth/account.ts).
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { issueSession, linkToArtist, resolveSignIn } from "@/lib/oauth/account";
 import { FLOW_COOKIE, appBase, flowCookieOptions, openFlow, readCookie, redirectUri, safeEqual, sealSignup, signupCookieOptions } from "@/lib/oauth/flow";
 import { getProvider, ProviderError } from "@/lib/oauth/providers";
@@ -36,7 +36,7 @@ async function handle(req: Request, providerParam: string, q: URLSearchParams, f
   if (!provider) return fail("unavailable");
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!rateLimit(`oauth-callback:${ip}`)) return new NextResponse("Too many requests", { status: 429 });
+  if (!(await rateLimitAsync(`oauth-callback:${ip}`))) return new NextResponse("Too many requests", { status: 429 });
 
   // The person said no (access_denied / user_cancelled_authorize) or the provider errored.
   if (q.get("error")) return fail(/denied|cancel/i.test(q.get("error") || "") ? "cancelled" : "provider_error");

@@ -273,6 +273,13 @@ export function inArtistFolder(previewUrl: string, user: { id: string; slug?: st
   return !!id && !!user.slug && id.startsWith(`artfinity/artists/${user.slug}/artworks/`);
 }
 
+/** inArtistFolder, and really served by us: a local upload or our own Cloudinary cloud, not a lookalike URL. */
+export function isOwnUpload(url: unknown, user: { id: string; slug?: string | null }): url is string {
+  if (typeof url !== "string" || url.length > 500 || !inArtistFolder(url, user)) return false;
+  if (LOCAL_RE.test(url)) return true;
+  return /^https:\/\/[\w./,%-]+$/.test(url) && url.startsWith(`https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/image/`) && !cloudPublicId(url)!.includes("..");
+}
+
 /** Removes a preview and its private original (e.g. after the artist replaces the image). */
 export async function deleteUpload(previewUrl: string): Promise<void> {
   if (LOCAL_RE.test(previewUrl)) {
