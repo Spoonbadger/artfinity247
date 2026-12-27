@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { adminRoleGuard } from "@/lib/adminRoles"
 import { DELETED_MESSAGE, deleteArtwork, isDeletedArt } from "@/lib/artworkDelete";
-import { announceArtworkLive, resolveArtworkAlerts } from "@/lib/artworkLive";
+import { isRejectCode, rejectTag } from "@/lib/rejectReasons";
+import { announceArtworkLive, announceArtworkRejected, resolveArtworkAlerts } from "@/lib/artworkLive";
 import { logAdminAction } from "@/lib/audit";
 import { autoChecksFor } from "@/lib/moderation";
 import { SPOT_OK_ACTION } from "@/lib/trust/artwork.server";
@@ -20,7 +21,7 @@ export async function PATCH(
     const { id } = params;
     const body = await req.json();
     const action = body.action as "approve" | "reject" | "spot_ok";
-    const reason = (body.reason as string | undefined) || null;
+    const reason = rejectTag(isRejectCode(body.reason) ? body.reason : "other"); // shown to the artist in plain words
     // Approving a piece the automatic image check labeled: "keep" its labels (the default), or "artist" = back to
     // the labels the artist chose (the check was wrong).
     const labels = body.labels === "artist" ? "artist" : "keep";
@@ -45,7 +46,7 @@ export async function PATCH(
           }
         : {
             status: "REJECTED" as const,
-            flaggedReason: reason || "rejected_by_admin",
+            flaggedReason: reason,
             flaggedBy: admin.id,
           };
 
@@ -72,6 +73,7 @@ export async function PATCH(
 
     // Out of review: referral reward and the artist's "it's live" email.
     if (action === "approve" && before.status !== "APPROVED") await announceArtworkLive(artwork.id);
+    if (action === "reject" && before.status !== "REJECTED") await announceArtworkRejected(artwork.id);
     await resolveArtworkAlerts([artwork.id]);
     await logAdminAction(admin, `artwork.${action}`, { type: "artwork", id }, `${action === "approve" ? "Approved" : "Rejected"} “${before.title}”`, {
       artistId: before.artistId, from: before.status, flaggedReason: before.flaggedReason, reason: action === "reject" ? updateData.flaggedReason : undefined,

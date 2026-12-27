@@ -11,6 +11,7 @@ import { isDeletedArt } from '@/lib/artworkDelete'
 import { parsePrintable } from '@/lib/printSizes'
 import { verifyEdit, verifyPrintable } from '@/lib/printSign'
 import { alertArtworkNeedsReview } from '@/lib/artworkLive'
+import { fixableByPhoto } from '@/lib/rejectReasons'
 import { checkUpload, duplicateOfId } from '@/lib/imageHash'
 import { saveAutoCheck, screenUpload, type Screened } from '@/lib/moderation'
 import { isAutoFlag } from '@/lib/moderation/policy'
@@ -94,6 +95,7 @@ export async function POST(
     let dup: Awaited<ReturnType<typeof checkUpload>> | null = null
     let check: Screened | null = null
     let trust: UploadDecision | null = null
+    let resubmitted = false
     if (newImage) {
       const printable = parsePrintable(form.get("printable"))
       if (!derived && !unproven && String(form.get("ownership") ?? "") !== "yes") {
@@ -127,6 +129,11 @@ export async function POST(
       if (flag && artwork.status !== "REJECTED") Object.assign(imageData, { status: "PENDING", flaggedReason: flag, flaggedBy: "system" })
       // Held by today's first-pieces rule: back to review, no flag (as before).
       else if ((unproven || trust?.result.decision === "hold") && artwork.status === "APPROVED") imageData.status = "PENDING"
+      // Turned down for its photo, and here is a new one: back to review.
+      if (artwork.status === "REJECTED" && fixableByPhoto(artwork.flaggedReason)) {
+        resubmitted = true
+        Object.assign(imageData, { status: "PENDING", flaggedReason: flag ?? null, flaggedBy: flag ? "system" : null })
+      }
       // The old image's duplicate, image-check or trust flag doesn't describe the new one (it stays in review if it was).
       if (!flag && (duplicateOfId(artwork.flaggedReason) || isAutoFlag(artwork.flaggedReason) || isAutoHold(artwork.flaggedReason))) Object.assign(imageData, { flaggedReason: null, flaggedBy: null })
     }
@@ -184,7 +191,7 @@ export async function POST(
     if (check) {
       await saveAutoCheck(updated.id, check)
       if (trust) await recordArtworkDecision(updated.id, { result: trust.result, source: "image_change" })
-      if ((check.decision.outcome === "review" || trust?.result.decision === "hold" || unproven) && updated.status === "PENDING") await alertArtworkNeedsReview(updated.id)
+      if ((check.decision.outcome === "review" || trust?.result.decision === "hold" || unproven || resubmitted) && updated.status === "PENDING") await alertArtworkNeedsReview(updated.id)
     }
 
     const artist = await prisma.artist.findUnique({

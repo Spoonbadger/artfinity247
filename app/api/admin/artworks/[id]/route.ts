@@ -7,6 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { adminRoleGuard } from "@/lib/adminRoles";
 import { parseSensitive } from "@/components/studio/sensitive";
 import { logAdminAction } from "@/lib/audit";
+import { rejectTag } from "@/lib/rejectReasons";
+import { announceArtworkRejected } from "@/lib/artworkLive";
 import { markupAllowed } from "@/lib/artwork_price";
 import { DELETED_MESSAGE, isDeletedArt } from "@/lib/artworkDelete";
 
@@ -72,20 +74,23 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       data.flaggedBy = null;
     } else if (body.status === "REJECTED") {
       data.flaggedBy = admin.id;
-      data.flaggedReason = "rejected_by_admin";
+      data.flaggedReason = rejectTag("other");
     }
   }
   if (body.sensitive !== undefined) data.sensitive = parseSensitive(body.sensitive);
 
   if (!Object.keys(data).length) return fail("Nothing to save.");
 
+  let wasRejected = false;
   if (data.status) {
-    const was = await prisma.artwork.findUnique({ where: { id: params.id }, select: { flaggedReason: true } });
+    const was = await prisma.artwork.findUnique({ where: { id: params.id }, select: { flaggedReason: true, status: true } });
+    wasRejected = was?.status === "REJECTED";
     if (isDeletedArt(was?.flaggedReason)) return fail(DELETED_MESSAGE, 409);
   }
 
   try {
     const artwork = await prisma.artwork.update({ where: { id: params.id }, data, select: SELECT });
+    if (data.status === "REJECTED" && !wasRejected) await announceArtworkRejected(params.id);
     const fields = Object.keys(data).filter((k) => k !== "flaggedReason" && k !== "flaggedBy");
     await logAdminAction(admin, "artwork.edit", { type: "artwork", id: params.id }, `Edited “${artwork.title}”: ${fields.join(", ")}${data.status ? ` (status ${String(data.status)})` : ""}`, { artistId: artwork.artistId, fields, status: data.status ?? undefined });
     return NextResponse.json({ artwork });

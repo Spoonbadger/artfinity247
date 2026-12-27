@@ -6,6 +6,8 @@ import { resend } from "@/lib/resend";
 import { rewardReferralOnUpload } from "@/lib/referrals";
 import ArtworkLiveWithQrEmail from "@/emails/ArtworkLiveWithQrEmail";
 import ArtworksBatchLiveEmail from "@/emails/ArtworksBatchLiveEmail";
+import ArtworkRejectedEmail from "@/emails/ArtworkRejectedEmail";
+import { rejectReason } from "@/lib/rejectReasons";
 import NewArtworksBatchEmail from "@/emails/NewArtworksBatchEmail";
 import { DUPLICATE_PREFIX } from "@/lib/imageHash";
 import { draftNewsletterForUpload } from "@/lib/newsletterAuto";
@@ -80,6 +82,32 @@ export async function announceArtworkLive(artworkId: string, { email = true }: {
     });
   } catch (err) {
     console.error("Artist QR email failed", err);
+  }
+}
+
+/** An admin turned a piece down or took it off the page: tell the artist why and what to do. Never throws. */
+export async function announceArtworkRejected(artworkId: string) {
+  try {
+    const a = await prisma.artwork.findUnique({
+      where: { id: artworkId },
+      select: { slug: true, title: true, status: true, flaggedReason: true, artist: { select: { email: true, first_name: true, artist_name: true, name: true } } },
+    });
+    if (!a || a.status !== "REJECTED") return;
+    const why = rejectReason(a.flaggedReason);
+    const base = process.env.NEXT_PUBLIC_APP_URL || "https://theartfinity.com";
+    await resend.emails.send({
+      from: "Artfinity <notifications@theartfinity.com>",
+      to: a.artist.email,
+      replyTo: process.env.CONTACT_EMAIL || "contact@theartfinity.com",
+      subject: `About ${a.title}`,
+      react: ArtworkRejectedEmail({
+        artistName: a.artist.first_name || a.artist.artist_name || a.artist.name || "",
+        title: a.title, reason: why.artist, fix: why.fix,
+        editUrl: a.slug ? `${base}/studio/art/${encodeURIComponent(a.slug)}` : `${base}/studio/art`,
+      }),
+    });
+  } catch (err) {
+    console.error("Artwork rejected email failed", err);
   }
 }
 

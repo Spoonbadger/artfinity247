@@ -12,10 +12,9 @@ import ProMark from "@/components/pro/ProMark";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
 import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
 
-import StudioNav, { STUDIO_SECTIONS, activeItem } from "./StudioNav";
+import StudioNav, { activeItem } from "./StudioNav";
+import { STUDIO_SECTIONS } from "./studioNavItems";
 import StudioSearch from "./StudioSearch";
-
-export { STUDIO_NAV, STUDIO_SECTIONS, STUDIO_HOME } from "./StudioNav";
 
 /** A faint canvas weave for the Studio walls. */
 export const canvasTexture = {

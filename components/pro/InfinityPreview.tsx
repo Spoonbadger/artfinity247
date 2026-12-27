@@ -79,7 +79,7 @@ function AutomationsPreview() {
   return (
     <div className="grid content-start gap-3">
       <h3 className="t-card">Automations</h3>
-      <p className="t-muted">Auto-posting is on the way. It isn't part of the price today.</p>
+      <p className="t-muted">Auto-posting is on the way. It isn&apos;t part of the price today.</p>
       <ol className="grid gap-0">
         {STEPS.map((s, i) => (
           <li key={s.what} className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-3 pb-4 last:pb-0">

@@ -19,10 +19,10 @@ export function parseGoals(v: unknown): GoalId[] {
   return GOALS.map((g) => g.id).filter((id) => picked.has(id));
 }
 
-/** Studio links for each goal, most useful first. Hrefs match components/studio/StudioNav.tsx. */
+/** Studio links for each goal, most useful first. Hrefs match components/studio/studioNavItems.ts. */
 export const GOAL_TOOLS: Record<GoalId, string[]> = {
-  sell: ["/studio/sales", "/studio/money", "/studio/collections", "/studio/developers"],
-  codes: ["/studio/qr", "/studio/print", "/studio/places", "/studio/codes", "/studio/events"],
+  sell: ["/studio/print", "/studio/sales", "/studio/money", "/studio/share", "/studio/collections"],
+  codes: ["/studio/print", "/studio/codes", "/studio/places", "/studio/qr", "/studio/events"],
   grow: ["/studio/followers", "/studio/share", "/studio/customers", "/studio/automations"],
   page: ["/studio/page", "/studio/design", "/studio/links"],
 };

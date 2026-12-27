@@ -35,6 +35,12 @@ const SIZES = [
 ] as const;
 const SENSITIVE = ["Nudity", "Violence or gore", "Disturbing imagery", "Drug use", "Strong language"];
 
+/** What an artist can add to the starting price at sign-up, in cents. Any amount is possible later in the Studio. */
+const MARKUPS = [0, 1000, 2000, 3000];
+const SUGGESTED_MARKUP = 1000;
+/** Set once the account exists, so a refresh comes back to "Add your first piece" instead of asking for a new name. */
+const RESUME_KEY = "af-signup-piece";
+
 type Step = 1 | 2 | 3 | 4;
 type HandleState = { status: "idle" | "checking" | "ok" | "bad"; message?: string; suggestions?: string[] };
 /** A provider sign-in waiting to become a page (from the signed cookie, via /api/auth/oauth/pending). */
@@ -108,6 +114,8 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
   const [owned, setOwned] = useState(false);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Added to the starting price on every size. Suggested, shown with what it earns, one tap to change.
+  const [markup, setMarkup] = useState(SUGGESTED_MARKUP);
   // step 4
   const [artwork, setArtwork] = useState<{ slug: string; title: string; pending: boolean } | null>(null);
 
@@ -137,6 +145,17 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
       live = false;
     };
   }, [params]);
+
+  // Refreshed after the account was made: straight back to adding the first piece.
+  useEffect(() => {
+    if (created || step !== 1 || !currentUser?.slug) return;
+    try { if (sessionStorage.getItem(RESUME_KEY) !== currentUser.slug) return; } catch { return; }
+    setHandle(currentUser.slug);
+    setEmail((e) => e || currentUser.email || "");
+    setArtistName((n) => n || currentUser.artist_name || currentUser.name || "");
+    setCreated(true);
+    setStep(3);
+  }, [currentUser, created, step]);
 
   async function dropOauth() {
     await fetch("/api/auth/oauth/pending", { method: "DELETE" }).catch(() => {});
@@ -267,6 +286,7 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
         return;
       }
       setCreated(true);
+      try { sessionStorage.setItem(RESUME_KEY, handle); } catch { /* private mode */ }
       await refreshUser();
       go(3);
     } catch {
@@ -316,7 +336,7 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
       fd.append("title", title.trim());
       fd.append("description", "");
       fd.append("imageUrl", upload.url);
-      for (const k of ["markupSmall", "markupMedium", "markupLarge", "markupXl"]) fd.append(k, "0");
+      for (const k of ["markupSmall", "markupMedium", "markupLarge", "markupXl"]) fd.append(k, String(markup));
       fd.append("sensitive", isSensitive ? labels.join(",") : "");
       fd.append("printable", (upload.printable || []).join(","));
       fd.append("printableSig", upload.printableSig || "");
@@ -326,6 +346,7 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
       if (!res.ok) throw new Error(res.status === 429 ? "Too many uploads right now. Wait a minute." : res.status === 400 ? ((await res.json().catch(() => null))?.error as string) || "Couldn't publish it. Try again." : "Couldn't publish it. Try again.");
       const d = await res.json();
       setArtwork({ slug: d.slug, title: d.title, pending: d.status === "PENDING" });
+      try { sessionStorage.removeItem(RESUME_KEY); } catch { /* private mode */ }
       go(4);
     } catch (err: any) {
       setFormError(err.message);
@@ -579,11 +600,22 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
                       })}
                     </div>
                     {printNote && <span className="text-[13.5px] text-ink-2">{printNote}</span>}
-                    {/* It publishes at the starting price: say what that is and what it pays, before they press Publish. */}
+                    {/* Say what it sells for and what it pays, before they press Publish. */}
                     {upload.url && startSize && (
-                      <span className="text-[13.5px] text-ink-2">
-                        Prints start at <b className="num font-semibold text-ink">{money(basePrices[startSize])}</b>. You earn <b className="num font-semibold text-earned">{money(breakdown(startSize).artist)}</b> on each. Change prices any time.
-                      </span>
+                      <fieldset className="mt-1 grid gap-1.5">
+                        <legend className="mb-1.5 text-[13px] font-semibold text-ink-2">Add to the starting price</legend>
+                        <div className="flex flex-wrap gap-1.5">
+                          {MARKUPS.map((m) => (
+                            <label key={m} className={cn("num inline-flex min-h-[40px] cursor-pointer items-center rounded-full border-[1.5px] px-3.5 text-[14px] font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-scan", markup === m ? "border-ink bg-ink text-white" : "border-line bg-paper text-ink hover:border-ink")}>
+                              <input type="radio" name="markup" className="sr-only" checked={markup === m} onChange={() => setMarkup(m)} />
+                              {m ? `+$${m / 100}` : "Nothing"}
+                            </label>
+                          ))}
+                        </div>
+                        <span className="text-[13.5px] text-ink-2">
+                          Prints from <b className="num font-semibold text-ink">{money(basePrices[startSize] + markup)}</b>. You earn <b className="num font-semibold text-earned">{money(breakdown(startSize, markup).artist)}</b> on each. Set each size later in your Studio.
+                        </span>
+                      </fieldset>
                     )}
                   </div>
                   <div className="grid gap-2">
@@ -622,7 +654,7 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
             )}
             {/* Phones: once a photo is in, Publish stays pinned to the bottom while you fill in the rest */}
             <div className={cn("flex flex-wrap items-center justify-between gap-3", upload?.preview && "max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:-mb-6 max-sm:flex-col-reverse max-sm:gap-1 max-sm:rounded-b-[20px] max-sm:border-t max-sm:border-line max-sm:bg-paper/95 max-sm:px-6 max-sm:pb-[calc(12px+env(safe-area-inset-bottom))] max-sm:pt-3 max-sm:backdrop-blur")}>
-              <button type="button" className="min-h-[44px] text-[15px] font-semibold text-ink-2 underline underline-offset-4 hover:text-scan" onClick={() => { setBusy(true); window.location.assign(home); }} disabled={busy}>
+              <button type="button" className="min-h-[44px] text-[15px] font-semibold text-ink-2 underline underline-offset-4 hover:text-scan" onClick={() => { setBusy(true); try { sessionStorage.removeItem(RESUME_KEY); } catch { /* private mode */ } window.location.assign(home); }} disabled={busy}>
                 {/* Straight to the Studio (or where they were headed): no "Your page is live" card to click past. */}
                 Skip for now
               </button>
@@ -656,12 +688,14 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
                   {artwork.pending && (
                     <p className="grid justify-items-start gap-2 text-[15px] text-ink-2">
                       <span className="sticker-badge">In review, usually within a day</span>
-                      Print it now. It opens for buyers once {artwork.title} is live.
+                      Print it now. Until then a scan says prints open soon, and we email you when {artwork.title} is live.
                     </p>
                   )}
-                  <p className="text-[16px] text-ink-2">
-                    Scan it: it opens <b className="text-ink">{artwork.title}</b>, ready to buy.
-                  </p>
+                  {!artwork.pending && (
+                    <p className="text-[16px] text-ink-2">
+                      Scan it: it opens <b className="text-ink">{artwork.title}</b>, ready to buy.
+                    </p>
+                  )}
                   <Link href={`/studio/print?pieces=${encodeURIComponent(artwork.slug)}`} className="btn btn-blue btn-lg">Print its code</Link>
                   <Link href={home} className="btn btn-ghost btn-lg">Go to my Studio</Link>
                   <Link href={`/studio/qr?art=${encodeURIComponent(artwork.slug)}`} className="justify-self-start text-[14px] font-semibold text-scan underline-offset-2 hover:underline">Change its look</Link>

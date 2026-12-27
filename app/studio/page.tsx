@@ -20,7 +20,7 @@ import { pct } from "@/lib/plans";
 import { artistSplitNow, requireArtist, firstName, getSales, getArtworks, dayKey, serverGreeting, timeAgo, SIZE_LABEL, STUDIO_TZ, usd } from "./_lib/data";
 import { PAINTING_SCANS } from "@/lib/features";
 import StudioWelcome from "@/components/studio/StudioWelcome";
-import { STUDIO_SECTIONS, yourTools } from "@/components/studio/StudioNav";
+import { STUDIO_SECTIONS, yourTools } from "@/components/studio/studioNavItems";
 import { parseGoals } from "@/lib/studioGoals";
 
 export const dynamic = "force-dynamic";

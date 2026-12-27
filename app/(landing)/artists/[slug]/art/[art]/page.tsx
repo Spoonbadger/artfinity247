@@ -18,6 +18,7 @@ import { deliveryRange } from "@/lib/delivery";
 import { getReviews } from "@/lib/reviews";
 import { galleryRooms, imageFacts } from "@/lib/artGallery";
 import { paint, parseTheme } from "@/components/artist/theme";
+import PieceComing from "@/components/art/PieceComing";
 import { productJsonLd } from "@/lib/productJsonLd";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +55,7 @@ async function loadArt(rawSlug: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const art = await loadArt(params.art).catch(() => null);
-  if (!art || art.status !== "APPROVED" || art.artist.closedAt || art.artist.suspendedAt) return { title: "Artwork" };
+  if (!art || art.status !== "APPROVED" || art.artist.closedAt || art.artist.suspendedAt) return { title: "Artwork", robots: { index: false } };
   const name = art.artist.artist_name || art.artist.name;
   const url = artPath(art.artist.slug, art.slug!);
   const description = `Buy a print of ${art.title} by ${name}. Free US shipping, made to order.`;
@@ -76,6 +77,8 @@ export default async function ArtPage({ params, searchParams }: Props) {
   const scanPct = scan.pct;
   const [art, user] = await Promise.all([loadArt(params.art), getUserFromCookie()]);
   const isOwner = !!user && !!art && (user.id === art.artistId || user.role === "ADMIN");
+  // Someone scanned a brand-new code before we checked the piece: say it is coming, not that it is gone.
+  if (art && art.status === "PENDING" && !isOwner && !art.artist.closedAt && !art.artist.suspendedAt) return <PieceComing artist={{ name: art.artist.artist_name || art.artist.name, slug: art.artist.slug }} />;
   // Buyers only see approved work; the artist and admins can preview anything.
   if (!art || (art.status !== "APPROVED" && !isOwner)) notFound();
   // A suspended or closed artist's page is offline (admins can still look).

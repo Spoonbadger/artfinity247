@@ -111,7 +111,7 @@ export default async function SalesPage({ searchParams }: { searchParams: { when
 
   return (
     <StudioPage
-      title="Sales"
+      title="Orders"
       actions={
         <>
         <HelpLink href="/help/getting-paid/when-paid" label="How payouts work" />

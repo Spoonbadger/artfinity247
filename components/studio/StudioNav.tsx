@@ -2,80 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react";
-import { ChevronDown, Coins, LayoutGrid, LayoutTemplate, Palette, QrCode, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ChevronDown, LayoutGrid } from "lucide-react";
 import { BrushStroke } from "@/components/af/Brush";
 import { cn } from "@/lib/utils";
-import { PAINTING_SCANS } from "@/lib/features";
-import { parseGoals, toolsFor } from "@/lib/studioGoals";
-
-export type StudioNavItem = { href: string; label: string; dab: string };
-export type StudioSection = { id: string; label: string; dab: string; icon: LucideIcon; items: StudioNavItem[] };
-
-/** Always on top, outside the folders. */
-export const STUDIO_HOME: StudioNavItem = { href: "/studio", label: "Studio", dab: "var(--af-scan)" };
-
-export const STUDIO_SECTIONS: StudioSection[] = [
-  {
-    id: "art", label: "Art", dab: "#e8743b", icon: Palette,
-    items: [
-      { href: "/studio/art", label: "My art", dab: "#e8743b" },
-      { href: "/studio/collections", label: "Collections", dab: "#c98a5a" },
-      { href: "/studio/rooms", label: "Rooms", dab: "#5bc0be" },
-      { href: "/studio/bulk", label: "Bulk prints", dab: "#ff5a36" },
-      ...(PAINTING_SCANS ? [{ href: "/studio/scanning", label: "Painting scans", dab: "var(--af-scan)" }] : []),
-    ],
-  },
-  {
-    id: "selling", label: "QR & selling", dab: "#ffd43b", icon: QrCode,
-    items: [
-      { href: "/studio/qr", label: "QR codes", dab: "#ffd43b" },
-      { href: "/studio/print", label: "Print codes", dab: "#ff5a36" },
-      { href: "/studio/codes", label: "My codes", dab: "var(--af-scan)" },
-      { href: "/studio/places", label: "Places", dab: "#0f7a55" },
-      { href: "/studio/events", label: "Events", dab: "#7b2d8e" },
-    ],
-  },
-  {
-    id: "page", label: "Page", dab: "#be778c", icon: LayoutTemplate,
-    items: [
-      { href: "/studio/page", label: "My page", dab: "#15161b" },
-      { href: "/studio/design", label: "Design", dab: "#f5b3c8" },
-      { href: "/studio/links", label: "Links", dab: "#5bc0be" },
-      { href: "/studio/developers", label: "Embed", dab: "#be778c" },
-    ],
-  },
-  {
-    id: "audience", label: "Audience", dab: "#f5b3c8", icon: Users,
-    items: [
-      { href: "/studio/customers", label: "Customers", dab: "#c98a5a" },
-      { href: "/studio/followers", label: "Followers", dab: "#f5b3c8" }, // tabs: Followers | Newsletter
-      { href: "/studio/reviews", label: "Reviews", dab: "#ffd43b" },
-      { href: "/studio/share", label: "Share kit", dab: "#ff5a36" },
-      { href: "/studio/automations", label: "Automations", dab: "#7b2d8e" },
-      { href: "/studio/emails", label: "Buyer emails", dab: "#be778c" },
-    ],
-  },
-  {
-    id: "money", label: "Money", dab: "#0f7a55", icon: Coins,
-    items: [
-      { href: "/studio/sales", label: "Sales", dab: "#0f7a55" },
-      { href: "/studio/money", label: "Money", dab: "#0f7a55" },
-      { href: "/studio/analytics", label: "Analytics", dab: "var(--af-scan)" },
-    ],
-  },
-  {
-    id: "account", label: "Account", dab: "#e3b23c", icon: UserRound,
-    items: [
-      { href: "/studio/infinity", label: "Infinity plan", dab: "#e3b23c" },
-      { href: "/studio/verify", label: "Verify", dab: "var(--af-scan)" },
-      { href: "/studio/purchases", label: "My purchases", dab: "#c98a5a" },
-      { href: "/help", label: "Help center", dab: "#be778c" },
-    ],
-  },
-];
-
-/** Flat list for anything that wants every Studio link (search, palettes, tests). */
-export const STUDIO_NAV: StudioNavItem[] = [STUDIO_HOME, ...STUDIO_SECTIONS.flatMap((s) => s.items)];
+import { STUDIO_HOME, STUDIO_NAV, STUDIO_SECTIONS, yourTools, type StudioNavItem, type StudioSection } from "./studioNavItems";
 
 export function isActive(path: string, href: string) {
   if (href === "/studio/followers" && path.startsWith("/studio/newsletter")) return true;
@@ -249,12 +179,6 @@ function Folder({ section, path, open, onToggle, onHoverOpen, size, animate, onN
       </div>
     </div>
   );
-}
-
-/** The "Your tools" links for an artist's welcome answer, in sidebar order. Empty when they skipped or haven't answered. */
-export function yourTools(goals?: string[] | null): StudioNavItem[] {
-  const hrefs = new Set(toolsFor(parseGoals(goals)));
-  return STUDIO_NAV.filter((n) => hrefs.has(n.href));
 }
 
 const ALL_KEY = "af.studio.all";

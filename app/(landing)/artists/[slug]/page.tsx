@@ -1,3 +1,4 @@
+import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
 import { previewImage, sharePreview } from "@/lib/og";
 import Link from "next/link";
@@ -103,6 +104,7 @@ export default async function ArtistPage({ params, searchParams }: Props) {
 
   const me = await getUserFromCookie();
   const isOwner = !!me?.slug && me.slug.toLowerCase() === artist.slug.toLowerCase();
+  const inReview = isOwner && !artist.works.length ? await prisma.artwork.count({ where: { artistId: artist.id, status: "PENDING" } }) : 0;
   const preview = isOwner ? previewTheme(searchParams?.theme) : null;
   const theme = preview ? parseTheme(preview, artist.works.map((w) => w.id)) : artist.theme;
   const banner = preview ? resolveBanner(artist.works, theme) : artist.banner;
@@ -247,7 +249,7 @@ export default async function ArtistPage({ params, searchParams }: Props) {
                           <UrlSort storageKey="artist.work" options={WORK_SORTS} fallback="newest" />
                         </div>
                       )}
-                      <WorkLayout works={sortWorks(artist.works, searchParams?.sort)} layout={theme.layout} pinned={theme.pinned} isOwner={isOwner} />
+                      <WorkLayout works={sortWorks(artist.works, searchParams?.sort)} layout={theme.layout} pinned={theme.pinned} isOwner={isOwner} inReview={inReview} />
                     </>
                   ),
                 },

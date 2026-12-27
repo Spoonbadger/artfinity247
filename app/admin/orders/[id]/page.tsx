@@ -134,7 +134,7 @@ export default async function AdminOrderPage({ params }: { params: { id: string 
         action={
           <>
             {o.shippingStatus === "pending" && (
-              <ActionButton url={statusUrl} body={{ shippingStatus: "shipped" }} label="Mark shipped" tone="blue" title="Mark shipped"
+              <ActionButton url={statusUrl} body={{ shippingStatus: "shipped" }} label="Mark shipped" tone={printerAuto() && printer.status !== "sent" ? "ghost" : "blue"} title="Mark shipped"
                 confirm="Marks it shipped and emails the buyer this tracking link."
                 fields={[
                   { name: "carrier", label: "Carrier", type: "select", defaultValue: "USPS", options: CARRIERS.map((c) => ({ value: c, label: c })) },
@@ -212,6 +212,7 @@ export default async function AdminOrderPage({ params }: { params: { id: string 
                   <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:flex-col sm:items-end">
                     {it.artworkId && <a href={`/api/admin/originals/${it.artworkId}?src=${encodeURIComponent(it.imageUrl || "")}`} className="text-[13px] font-semibold text-scan">Full-res file</a>}
                     {paid && o.kind !== "bulk" && !refund && (
+                      <MoreMenu>
                       <ActionButton url={url} body={{ action: "refund", itemId: it.id }} need="money" label="Mark refunded" tone="danger" title={`Record a refund for “${it.title || "this print"}”?`}
                         confirm={<>
                           <p className="font-semibold text-ink">Records the refund only. Refund the buyer {usd(b.lineTotal)} plus tax in Stripe yourself.</p>
@@ -228,6 +229,7 @@ export default async function AdminOrderPage({ params }: { params: { id: string 
                           { name: "reason", label: "Reason", type: "select", required: true, defaultValue: "", options: [{ value: "", label: "Pick one…" }, ...REFUND_REASONS.map((r) => ({ value: r, label: REFUND_REASON_LABEL[r] }))] },
                           { name: "note", label: "Note", type: "textarea", placeholder: "e.g. Arrived damaged, buyer didn't want a reprint" },
                         ]} confirmLabel="Record refund" done="Refund recorded" />
+                      </MoreMenu>
                     )}
                     {refund && (
                       <ActionButton url={url} body={{ action: "refund_undo", itemId: it.id }} need="money" label="Undo refund" title="Cancel this refund record?"

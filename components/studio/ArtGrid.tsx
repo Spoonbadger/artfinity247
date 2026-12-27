@@ -1,5 +1,6 @@
 "use client";
 
+import { rejectReason } from "@/lib/rejectReasons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -45,7 +46,7 @@ const SHOW_STATUS: Record<Exclude<ShowKey, "all">, GridArt["status"]> = { live: 
 const STATUS: Record<GridArt["status"], { label: string; dot: string; tip: string }> = {
   APPROVED: { label: "Live", dot: "#0f9d58", tip: "Live on your page" },
   PENDING: { label: "In review", dot: "#f2a900", tip: "We check new art, usually within a day" },
-  REJECTED: { label: "Hidden", dot: "#ff5a36", tip: "Hidden from buyers" },
+  REJECTED: { label: "Not approved", dot: "#ff5a36", tip: "Hidden from buyers" },
 };
 
 function StatusPill({ art }: { art: GridArt }) {
@@ -54,7 +55,7 @@ function StatusPill({ art }: { art: GridArt }) {
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[12px] font-bold leading-none text-ink shadow-[0_1px_4px_rgba(21,22,27,.18)]"
-      title={blurred ? `Live, blurred for buyers (${art.sensitive.join(", ")})` : art.status === "REJECTED" && art.flaggedReason ? art.flaggedReason : s.tip}
+      title={blurred ? `Live, blurred for buyers (${art.sensitive.join(", ")})` : art.status === "REJECTED" ? rejectReason(art.flaggedReason).artist : s.tip}
     >
       <i aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: s.dot }} />
       {s.label}
@@ -199,7 +200,7 @@ export default function ArtGrid({ items, handle, places = [], partners = [] }: {
             const canPick = selecting && !hidden;
             const live = artPath(handle, a.slug);
             const meta = hidden
-              ? a.flaggedReason || "Hidden from buyers. Open to see why."
+              ? rejectReason(a.flaggedReason).artist
               : a.status === "PENDING"
                 ? "In review, usually within a day"
                 : [a.hangingAt ? `At ${a.hangingAt}` : "", a.sold ? `${a.sold} sold` : "No sales yet", a.scans ? `${a.scans} ${a.scans === 1 ? "scan" : "scans"}` : ""].filter(Boolean).join(" · ");
