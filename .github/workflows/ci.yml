@@ -41,6 +41,10 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # Stops a merge when a package we ship has a known critical hole. Fix: pnpm update <package>.
+      - name: Known security holes
+        run: pnpm audit --prod --audit-level critical
+
       - name: Prisma client
         run: pnpm exec prisma generate
 

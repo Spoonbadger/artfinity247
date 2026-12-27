@@ -186,6 +186,7 @@ export default async function DevelopersPage() {
             <p><span className="text-ink-2">Auth </span><b>none</b></p>
             <p><span className="text-ink-2">CORS </span><b>any origin</b></p>
             <p><span className="text-ink-2">Methods </span><b>GET</b></p>
+            <p><span className="text-ink-2">OpenAPI </span><a href="/api/public/v1/openapi.json" className="font-bold text-ink underline underline-offset-4">openapi.json</a> <span className="text-ink-2">for Postman or a typed client</span></p>
           </div>
           {ex && (
             <div className="grid gap-10">

@@ -1,3 +1,12 @@
+// Which scripts may run: ours, plus Google Drive's and Dropbox's file pickers (components/studio/cloudImport.tsx).
+// A script injected from any other address is refused. Next's own inline scripts need 'unsafe-inline'; dev needs eval.
+const appOrigin = (() => { try { return new URL(process.env.NEXT_PUBLIC_APP_URL).origin; } catch { return ""; } })();
+const CSP = [
+  ["script-src 'self' 'unsafe-inline'", process.env.NODE_ENV === "production" ? "" : "'unsafe-eval'", appOrigin, "https://apis.google.com https://accounts.google.com https://www.gstatic.com https://www.dropbox.com", process.env.VERCEL_ENV === "preview" ? "https://vercel.live" : ""].filter(Boolean).join(" "),
+  "object-src 'none'",
+  "base-uri 'self'",
+].join("; ");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // photo scenes: the render route reads the photos and the catalog from disk, so ship them with it
@@ -46,6 +55,9 @@ const nextConfig = {
           { key: "tdm-reservation", value: "1" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+          { key: "Content-Security-Policy", value: CSP },
         ],
       },
       // No other site may frame our pages (clickjacking on /admin, /studio, checkout). /embed/* is made to be framed.
@@ -53,7 +65,7 @@ const nextConfig = {
         source: "/((?!embed/).*)",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "Content-Security-Policy", value: `${CSP}; frame-ancestors 'self'` },
         ],
       },
       // Service worker (public/sw.js): always revalidate, so a VERSION bump reaches people quickly.

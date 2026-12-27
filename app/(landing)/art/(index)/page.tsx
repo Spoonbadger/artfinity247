@@ -5,8 +5,9 @@ import ArtSearch from "@/components/browse/ArtSearch";
 import { ArtGrid } from "@/components/browse/ArtCard";
 import CodeNote from "@/components/qr/CodeNote";
 import PageHead, { EmptyCanvas, Pager } from "@/components/browse/PageHead";
-import { artSort, getArt, getArtists, getCities, priceBand, PRINT_SIZE_KEYS } from "@/components/browse/data";
+import { artSort, getArt, getCities, priceBand, PRINT_SIZE_KEYS } from "@/components/browse/data";
 import { SIZE_LABEL } from "@/components/art/pricing";
+import { prisma } from "@/lib/prisma";
 import { showAiArt } from "@/lib/aiUse.server";
 
 export const dynamic = "force-dynamic";
@@ -34,10 +35,10 @@ export default async function ArtPage(props: { searchParams: Promise<Record<stri
   const showAi = await showAiArt();
 
   const started = performance.now();
-  const [{ art, total, pages }, cities, artists] = await Promise.all([
+  const [{ art, total, pages }, cities, artistRow] = await Promise.all([
     getArt({ q, city, sort, page, size, artistSlug: artist, verified, showAi, minCents: min != null ? min * 100 : undefined, maxCents: max != null ? max * 100 + 99 : undefined }),
     getCities(),
-    getArtists({ pieces: 0, sort: "az" }),
+    artist ? prisma.artist.findUnique({ where: { slug: artist }, select: { name: true, artist_name: true } }) : null,
   ]);
   const seconds = (performance.now() - started) / 1000;
   const filtered = !!(q || city || min != null || max != null || size || artist || verified);
@@ -69,7 +70,7 @@ export default async function ArtPage(props: { searchParams: Promise<Record<stri
     (min != null || max != null) && { label: min != null && max != null ? `$${min} to $${max}` : min != null ? `$${min} and up` : `Up to $${max}`, href: build({ price: undefined, min: undefined, max: undefined }) },
     verified && { label: "Verified artists", href: build({ verified: undefined }) },
     size && { label: SIZE_LABEL[size as keyof typeof SIZE_LABEL] ?? size, href: build({ size: "" }) },
-    artist && { label: artists.find((a) => a.slug === artist)?.name ?? artist, href: build({ artist: "" }) },
+    artist && { label: artistRow?.artist_name || artistRow?.name || artist, href: build({ artist: "" }) },
   ].filter(Boolean) as { label: string; href: string }[];
 
   return (

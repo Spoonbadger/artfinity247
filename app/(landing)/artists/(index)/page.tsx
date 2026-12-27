@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { X } from "lucide-react";
 import ArtistCard, { YourSpotCard } from "@/components/browse/ArtistCard";
-import PageHead, { EmptyCanvas } from "@/components/browse/PageHead";
-import { artistSort, getArtists, getCities } from "@/components/browse/data";
+import PageHead, { EmptyCanvas, Pager } from "@/components/browse/PageHead";
+import { artistSort, getArtistPage, getCities } from "@/components/browse/data";
 import ArtSearch from "@/components/browse/ArtSearch";
 import { getTrustBySlug } from "@/lib/artistTrust";
 
@@ -17,16 +17,17 @@ export default async function ArtistsPage(props: { searchParams: Promise<Record<
   const sort = artistSort(searchParams.sort);
   const verified = searchParams.verified === "1";
   const started = performance.now();
-  const [artists, cities] = await Promise.all([getArtists({ q, city, sort, verified }), getCities()]);
+  const [{ artists, total, pages, page }, cities] = await Promise.all([getArtistPage({ q, city, sort, verified, page: Math.max(1, parseInt(searchParams.page || "1", 10) || 1) }), getCities()]);
   const trust = await getTrustBySlug(artists.map((a) => a.slug));
   const seconds = (performance.now() - started) / 1000;
-  const link = (o: { q?: string; city?: string; verified?: boolean } = {}) => {
+  const link = (o: { q?: string; city?: string; verified?: boolean; page?: number } = {}) => {
     const v = { q, city, verified, ...o };
     const s = new URLSearchParams();
     if (v.q) s.set("q", v.q);
     if (v.city) s.set("city", v.city);
     if (sort !== "popular") s.set("sort", sort);
     if (v.verified) s.set("verified", "1");
+    if (o.page && o.page > 1) s.set("page", String(o.page));
     return s.toString() ? `/artists?${s}` : "/artists";
   };
   // What's narrowing the list right now, each removable. Nothing shows when nothing is picked.
@@ -57,7 +58,7 @@ export default async function ArtistsPage(props: { searchParams: Promise<Record<
         {artists.length ? (
           <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
             {artists.map((a) => <ArtistCard key={a.slug} artist={a} trust={trust.get(a.slug)} />)}
-            {!q && <YourSpotCard />}
+            {!q && page === pages && <YourSpotCard />}
           </div>
         ) : (
           <EmptyCanvas title="No one by that name yet">
@@ -68,9 +69,10 @@ export default async function ArtistsPage(props: { searchParams: Promise<Record<
             </div>
           </EmptyCanvas>
         )}
+        <Pager page={page} pages={pages} href={(p) => link({ page: p })} />
         {artists.length > 0 && (
           <p className="t-small mt-12 text-center">
-            <span className="num">{artists.length.toLocaleString()}</span> {artists.length === 1 ? "artist" : "artists"} found in <span className="num">{seconds < 0.1 ? Math.max(seconds, 0.001).toFixed(3) : seconds.toFixed(2)}</span> seconds
+            <span className="num">{total.toLocaleString()}</span> {total === 1 ? "artist" : "artists"} found in <span className="num">{seconds < 0.1 ? Math.max(seconds, 0.001).toFixed(3) : seconds.toFixed(2)}</span> seconds
           </p>
         )}
       </section>

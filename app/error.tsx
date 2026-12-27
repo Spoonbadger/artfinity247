@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import * as Sentry from "@sentry/nextjs";
+import { reportClientError } from "@/lib/reportClientError";
 import Link from "next/link";
 import CrookedFrame from "@/components/browse/Crooked";
 import { useUser } from "@/components/contexts";
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const { currentUser } = useUser();
-  useEffect(() => { Sentry.captureException(error); }, [error]);
+  useEffect(() => { reportClientError(error); }, [error]);
   return (
     <main className="grid min-h-[70svh] place-content-center gap-8 px-4 py-14 text-center">
       <CrookedFrame stroke="var(--af-coral)">

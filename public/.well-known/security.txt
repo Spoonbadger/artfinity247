@@ -1,0 +1,5 @@
+# Found a security problem on Artfinity? Please tell us before anyone else.
+Contact: https://theartfinity.com/contact
+Expires: 2027-12-27T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://theartfinity.com/.well-known/security.txt

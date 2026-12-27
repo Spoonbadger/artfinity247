@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import * as Sentry from "@sentry/nextjs";
+import { reportClientError } from "@/lib/reportClientError";
 
 /** When the root layout itself breaks. It replaces the whole page, so it can't use the site's styles or header. */
 export default function RootError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => { Sentry.captureException(error); }, [error]);
+  useEffect(() => { reportClientError(error); }, [error]);
   return (
     <html lang="en">
       <body style={{ margin: 0, minHeight: "100vh", display: "grid", placeContent: "center", gap: 12, padding: 24, background: "#fdfaf7", color: "#2e1219", fontFamily: "system-ui, sans-serif" }}>
