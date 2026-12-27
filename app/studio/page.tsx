@@ -130,10 +130,11 @@ export default async function StudioHome(props: { searchParams: Promise<{ setup?
     wants("/studio/followers") ? prisma.follower.count({ where: { artistId: artist.id, confirmedAt: { not: null }, unsubscribedAt: null } }) : 0,
     wants("/studio/places") ? prisma.place.count({ where: { artistId: artist.id, active: true } }) : 0,
   ]);
+  const unpaid = balance.stripeStatus !== "ready"; // no payout date to promise yet
   const facts: Record<string, string> = {
     "/studio/art": plural(artworks.length, "piece"),
     "/studio/sales": `${plural(sales.length, "order")} in 30 days`,
-    "/studio/money": late ? "Payout late" : `Payout ${dayUTC(balance.nextPayout.date)}`,
+    "/studio/money": late ? "Payout late" : unpaid ? "Connect Stripe" : `Payout ${dayUTC(balance.nextPayout.date)}`,
     "/studio/qr": plural(codeCount, "code"),
     "/studio/codes": `${plural(scans, "scan")} in 30 days`,
     "/studio/places": `${plural(placeCount, "place")} hanging now`,
@@ -172,7 +173,7 @@ export default async function StudioHome(props: { searchParams: Promise<{ setup?
             <Stat href="/studio/sales" label="You earned" value={usd(earned)} note={sales.length ? plural(sales.length, "order") : `Your ${pct(split)} of each sale's profit`} tone="earned" />
             <Stat href="/studio/sales" label="Prints sold" value={prints.toLocaleString("en-US")} note={best ? `Best: ${best.title}` : "None yet"} />
             <Stat href="/studio/codes" label="Scans" value={scans.toLocaleString("en-US")} note={scanDelta} />
-            <Stat href="/studio/money" label="Balance" value={usd(balanceCents)} note={late ? "Payout late. See Money" : `Next payout ${dayUTC(balance.nextPayout.date)}`} tone={late ? "late" : undefined} />
+            <Stat href="/studio/money" label="Balance" value={usd(balanceCents)} note={late ? "Payout late. See Money" : unpaid ? "Connect Stripe to get paid" : `Next payout ${dayUTC(balance.nextPayout.date)}`} tone={late ? "late" : undefined} />
           </div>
         </section>
       )}
@@ -189,7 +190,7 @@ export default async function StudioHome(props: { searchParams: Promise<{ setup?
             {prints > 0 ? (
               <SalesChart days={days} />
             ) : (
-              <EmptyState compact dab="#e8743b" title="No sales in the last 30 days" body="Hang a code somewhere new. Cafés and markets work well." action={{ label: "Print a code", href: "/studio/qr" }} help={{ label: "Where to hang codes", href: "/help/getting-started/hanging-codes" }} />
+              <EmptyState compact dab="#e8743b" title="No sales in the last 30 days" body="Hang a code somewhere new. Cafés and markets work well." action={{ label: "Print a code", href: "/studio/print" }} help={{ label: "Where to hang codes", href: "/help/getting-started/hanging-codes" }} />
             )}
           </section>
 
@@ -229,7 +230,7 @@ export default async function StudioHome(props: { searchParams: Promise<{ setup?
           dab="#0f7a55"
           title="No sales yet"
           body="Hang a code beside each painting. Every sale shows up here with what you earned."
-          action={{ label: "Print a code", href: "/studio/qr" }}
+          action={{ label: "Print a code", href: "/studio/print" }}
           help={{ label: "Where to hang codes", href: "/help/getting-started/hanging-codes" }}
         />
       ))}

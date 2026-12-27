@@ -329,7 +329,7 @@ export default function OrdersBoard({ orders: initial, printerAuto = false, init
                       <span aria-hidden="true" className={cn("grid h-4 w-4 place-items-center rounded-[4px] border-[1.5px]", o.sentToPrinter ? "border-white bg-white text-ink" : "border-ink-2")}>
                         {o.sentToPrinter && <svg viewBox="0 0 16 16" className="h-3 w-3"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                       </span>
-                      {o.sentToPrinter ? "At printer" : "Sent to printer"}
+                      {o.sentToPrinter ? "At printer" : "Mark sent to printer"}
                     </label>
                     <PrinterLine o={o} busy={busy === o.id} onRetry={() => resend(o)} />
                   </div>

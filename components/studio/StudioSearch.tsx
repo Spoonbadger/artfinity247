@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { STUDIO_NAV } from "./studioNavItems";
+import { NAV_WORDS, STUDIO_NAV } from "./studioNavItems";
 
 type Hit = { kind: "page" | "art" | "collection"; id: string; title: string; sub: string; href: string };
 const KIND: Record<Hit["kind"], string> = { page: "Page", art: "Art", collection: "Collection" };
@@ -34,7 +34,7 @@ export default function StudioSearch({ className }: { className?: string }) {
   const term = q.trim().toLowerCase();
   const pages = useMemo<Hit[]>(() => {
     if (!term) return [];
-    return STUDIO_NAV.filter((p) => p.label.toLowerCase().includes(term))
+    return STUDIO_NAV.filter((p) => p.label.toLowerCase().includes(term) || (term.length > 2 && (NAV_WORDS[p.href] || "").includes(term)))
       .slice(0, 5)
       .map((p) => ({ kind: "page", id: p.href, title: p.label, sub: p.href.startsWith("/studio") ? "Studio" : "Artfinity", href: p.href }));
   }, [term]);

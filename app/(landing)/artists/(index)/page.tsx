@@ -16,10 +16,8 @@ export default async function ArtistsPage(props: { searchParams: Promise<Record<
   const city = searchParams.city || undefined;
   const sort = artistSort(searchParams.sort);
   const verified = searchParams.verified === "1";
-  const started = performance.now();
   const [{ artists, total, pages, page }, cities] = await Promise.all([getArtistPage({ q, city, sort, verified, page: Math.max(1, parseInt(searchParams.page || "1", 10) || 1) }), getCities()]);
   const trust = await getTrustBySlug(artists.map((a) => a.slug));
-  const seconds = (performance.now() - started) / 1000;
   const link = (o: { q?: string; city?: string; verified?: boolean; page?: number } = {}) => {
     const v = { q, city, verified, ...o };
     const s = new URLSearchParams();
@@ -72,7 +70,7 @@ export default async function ArtistsPage(props: { searchParams: Promise<Record<
         <Pager page={page} pages={pages} href={(p) => link({ page: p })} />
         {artists.length > 0 && (
           <p className="t-small mt-12 text-center">
-            <span className="num">{total.toLocaleString()}</span> {total === 1 ? "artist" : "artists"} found in <span className="num">{seconds < 0.1 ? Math.max(seconds, 0.001).toFixed(3) : seconds.toFixed(2)}</span> seconds
+            <span className="num">{total.toLocaleString()}</span> {total === 1 ? "artist" : "artists"}
           </p>
         )}
       </section>

@@ -104,7 +104,7 @@ export default async function ProPage(
 
   const adds = planFeatures().filter((f) => f.free !== true);
   const plain = (f: (typeof adds)[number]) => (f.label === "Share of profit" ? `${typeof f.pro === "string" ? f.pro : pct(PRO.split)} of profit, up from ${pct(FREE_SPLIT)}` : f.label);
-  const featureHref: Record<string, string> = { "Auto videos": "/studio/share", Automations: "/studio/automations" };
+  const featureHref: Record<string, string> = { "Auto videos": "/studio/share" };
 
   return (
     <StudioPage

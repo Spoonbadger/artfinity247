@@ -6,7 +6,7 @@ import CrookedFrame from "@/components/browse/Crooked";
 const STOPS = [
   { href: "/studio/art", label: "My art" },
   { href: "/studio/codes", label: "My codes" },
-  { href: "/studio/qr", label: "Print a QR code" },
+  { href: "/studio/print", label: "Print a QR code" },
   { href: "/studio/sales", label: "Sales" },
 ];
 
