@@ -2,7 +2,7 @@ import FollowButton from "@/components/follow/FollowButton";
 
 // A one-line note for visitors who arrive from a printed code that no longer works.
 //   kind "expired": on the artist's page (/@handle?expired=1)
-//   kind "unknown": on the homepage (/?code=unknown)
+//   kind "unknown": on Browse art (/art?code=unknown); older links land on the home page
 //   kind "soon":    on the artist's page (/@handle?soon=1), the code's piece is still in review; pass handle for Follow
 export default function CodeNote({ kind, name, handle }: { kind: "expired" | "unknown" | "soon"; name?: string; handle?: string }) {
   const firstName = (name || "").trim().split(/\s+/)[0] || "the artist";
@@ -21,7 +21,7 @@ export default function CodeNote({ kind, name, handle }: { kind: "expired" | "un
           )
           : kind === "expired"
           ? <span>This code has ended. Here&rsquo;s {name ? <b className="text-sticker">{name}</b> : "the artist"}&rsquo;s work.</span>
-          : <span>We couldn&rsquo;t find that code. Have a look around.</span>}
+          : <span>We couldn&rsquo;t find that code. Search for the artist or the piece below.</span>}
       </p>
     </div>
   );

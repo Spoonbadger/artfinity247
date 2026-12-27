@@ -3,6 +3,7 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import ArtSearch from "@/components/browse/ArtSearch";
 import { ArtGrid } from "@/components/browse/ArtCard";
+import CodeNote from "@/components/qr/CodeNote";
 import PageHead, { EmptyCanvas, Pager } from "@/components/browse/PageHead";
 import { artSort, getArt, getArtists, getCities, priceBand, PRINT_SIZE_KEYS } from "@/components/browse/data";
 import { SIZE_LABEL } from "@/components/art/pricing";
@@ -72,6 +73,7 @@ export default async function ArtPage({ searchParams }: { searchParams: Record<s
 
   return (
     <div className="pb-20">
+      {searchParams.code === "unknown" && <CodeNote kind="unknown" />}
       <PageHead title="Browse art">
         <ArtSearch q={q} cities={cities.map((c) => ({ slug: c.slug, name: c.name, pieces: c.pieces }))} priceMin={min != null ? String(min) : undefined} priceMax={max != null ? String(max) : undefined} showAi={showAi} />
       </PageHead>

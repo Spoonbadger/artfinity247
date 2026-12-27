@@ -1,6 +1,7 @@
 // Photo scenes compositor (server-only): hangs an artwork on an annotated photo at true size.
 // sharp has no perspective transform, so the warp is done here: a homography from the flat framed print to the wall
 // quad in the output, inverse-mapped with bilinear sampling on raw RGBA buffers. ~1600px output in well under a second.
+import { PAPER_BORDER } from "@/lib/rooms/scene";
 import path from "node:path";
 import fsp from "node:fs/promises";
 import sharp from "sharp";
@@ -11,7 +12,7 @@ import { OUT_ASPECT, hash32, type CropRect } from "./variants";
 import { creditLine, type FrameKey, type Grade, type PhotoCredit, type PrintSizeKey, type SceneAnnotation } from "./types";
 
 /** Bump when the output changes, so caches refill. */
-export const COMPOSITOR_VERSION = 3;
+export const COMPOSITOR_VERSION = 4;
 // projectRoot, not process.cwd(): see lib/projectRoot.ts. The photos ship via outputFileTracingIncludes.
 const ROOT = projectRoot();
 
@@ -128,9 +129,12 @@ async function flatPrint(artBuf: Buffer, size: PrintSizeKey, frame: FrameKey, ma
   const mo = box.mold * sx, mt = box.mat * sx;
   const ix = Math.round(mo + mt), iy = Math.round(box.mold * sy + box.mat * sy);
   const iw = Math.max(2, FW - 2 * ix), ih = Math.max(2, FH - 2 * iy);
-  let art = sharp(artBuf, { failOn: "none" }).rotate().resize(iw, ih, { fit: "cover" }).removeAlpha();
+  // As it prints: the whole painting on white paper with its border, never cropped to the paper's shape.
+  const white = { r: 255, g: 255, b: 255 };
+  const bx = Math.round(PAPER_BORDER * sx), by = Math.round(PAPER_BORDER * sy);
+  let art = sharp(artBuf, { failOn: "none" }).rotate().flatten({ background: white }).resize(Math.max(1, iw - 2 * bx), Math.max(1, ih - 2 * by), { fit: "contain", background: white });
   if (blur) art = art.blur(Math.max(1, Math.max(iw, ih) / 14));
-  const artPng = await art.png().toBuffer();
+  const artPng = await art.extend({ left: bx, right: bx, top: by, bottom: by, background: white }).removeAlpha().png().toBuffer();
 
   const layers: sharp.OverlayOptions[] = [];
   let base: sharp.Sharp;

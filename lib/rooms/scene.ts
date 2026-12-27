@@ -23,6 +23,8 @@ export type RoomFrame = "black" | "white" | "natural";
 /** Print sizes in inches, short side × long side. */
 export const ROOM_SIZE_IN: Record<RoomSize, [number, number]> = { small: [5, 7], medium: [8, 12], large: [11, 17], xl: [18, 24] };
 const MAT: Record<RoomSize, number> = { small: 1.5, medium: 2, large: 2.5, xl: 3 };
+/** White paper around the art, in inches. The whole painting is printed inside it, never cropped (lib/prodigi.ts SIZING). */
+export const PAPER_BORDER = 0.5;
 const MOLD: Record<RoomSize, number> = { small: 0.9, medium: 1, large: 1.1, xl: 1.25 };
 export const FRAME_HEX: Record<RoomFrame, string> = { black: "#1a1b1f", white: "#f7f6f2", natural: "#c49a68" };
 
@@ -560,7 +562,8 @@ function artSVG(b: Built, o: ArtOpts) {
   const imgFilter = o.blur ? ` filter="url(#${ID}sblur)"` : "";
   if (o.blur) out.push(`<filter id="${ID}sblur" filterUnits="userSpaceOnUse" x="${f(ix)}" y="${f(iy)}" width="${f(box.w)}" height="${f(box.h)}"><feGaussianBlur stdDeviation="${f(Math.max(box.w, box.h) / 14)}"/></filter>`);
   out.push(`<clipPath id="${ID}aclip"><rect x="${f(ix)}" y="${f(iy)}" width="${f(box.w)}" height="${f(box.h)}"/></clipPath>`);
-  out.push(`<g clip-path="url(#${ID}aclip)"><image href="${esc(o.href)}" x="${f(ix)}" y="${f(iy)}" width="${f(box.w)}" height="${f(box.h)}" preserveAspectRatio="xMidYMid slice"${imgFilter}/></g>`);
+  const pb = PAPER_BORDER;
+  out.push(`<g clip-path="url(#${ID}aclip)">${rect(ix, iy, box.w, box.h, "#fff")}<image href="${esc(o.href)}" x="${f(ix + pb)}" y="${f(iy + pb)}" width="${f(box.w - 2 * pb)}" height="${f(box.h - 2 * pb)}" preserveAspectRatio="xMidYMid meet"${imgFilter}/></g>`);
   if (framed) {
     const gx = x0 + box.mold;
     const gy = y0 + box.mold;

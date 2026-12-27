@@ -102,11 +102,11 @@ export default function ScanView({
   const closest = useMemo(() => (original ? closestSize(original, sizes) : null), [original, sizes]);
   const [size, setSize] = useState<PrintSize>(() => (sizes.includes("medium") ? "medium" : sizes[0]));
   const [frame, setFrame] = useState<FrameColor | null>(null);
-  // Start from the size and frame this buyer picked last time (when this piece comes in that size).
+  // Start from the size this buyer picked last time (when this piece comes in it). Never the frame: it can triple the
+  // price, so it's always their pick on this piece.
   useEffect(() => {
-    const last = recall<{ size?: PrintSize; frame?: FrameColor | null }>("print-format");
+    const last = recall<{ size?: PrintSize }>("print-format");
     if (last?.size && sizes.includes(last.size)) setSize(last.size);
-    if (last && last.frame !== undefined && (last.frame === null || FRAME_COLORS.some((f) => f.key === last.frame))) setFrame(last.frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // The phone buy bar grows when the arrival line wraps (375px wide), so measure it: the cookie notice docks on top
@@ -167,7 +167,7 @@ export default function ScanView({
   });
 
   const onAdd = () => {
-    remember("print-format", { size, frame });
+    remember("print-format", { size });
     addToCart(product(), 1);
     toast.success("Added to cart", { action: { label: "View cart", onClick: () => router.push("/cart") } });
   };
@@ -175,7 +175,7 @@ export default function ScanView({
   const onBuy = async () => {
     if (busy) return;
     const p = product();
-    remember("print-format", { size, frame });
+    remember("print-format", { size });
     // kept in the cart in case they back out of payment
     if (!cartItems.some((ci) => cartKey(ci.product) === cartKey(p))) addToCart(p, 1);
     setBusy(true);
@@ -323,7 +323,7 @@ export default function ScanView({
             </div>
             <p id="size-note" className="t-small">
               {original && closest ? <>Original {originalText(original)} · </> : <>Not sure? </>}
-              <button type="button" onClick={seeInRoom} className="font-semibold text-scan underline decoration-scan/40 underline-offset-2 hover:decoration-scan">
+              <button type="button" onClick={seeInRoom} className="-my-2.5 inline-flex min-h-[40px] items-center font-semibold text-scan underline decoration-scan/40 underline-offset-2 hover:decoration-scan">
                 see it in a room
               </button>
             </p>

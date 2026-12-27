@@ -61,6 +61,11 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // Addresses people type.
+      { source: "/about", destination: "/about-us", permanent: true },
+      { source: "/sell", destination: "/sell-with-us", permanent: true },
+      { source: "/returns", destination: "/return-policy", permanent: true },
+      { source: "/track", destination: "/collector", permanent: false },
       // Venmo payouts were removed (Nov 2026): old help links go to the Stripe payout article.
       { source: "/help/account/change-venmo", destination: "/help/account/change-payout-bank", permanent: true },
       // The print queue became Print codes (Nov 2026).

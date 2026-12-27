@@ -1,6 +1,6 @@
 // GET /q/<CODE> (any case; /Q/<CODE> is rewritten here by middleware.ts).
 // Printed QR codes hold only this short link, so the artist can change what's behind it after printing.
-//   unknown code       → 302 /?code=unknown
+//   unknown code       → 302 /art?code=unknown
 //   ended or inactive  → 302 /@handle?expired=1
 //   live               → record the scan (in the background), 302 /@handle/art/<slug>?c=<CODE> or /@handle?c=<CODE>
 //   piece in review    → 302 /@handle?c=<CODE>&soon=1 (scan counted; the page offers Follow)
@@ -25,7 +25,7 @@ function go(req: NextRequest, path: string) {
 export async function GET(req: NextRequest, { params }: { params: { code: string } }) {
   const qr = await resolveCode(params.code).catch((e) => { console.error("[q] lookup failed", e); return null; });
   // A closed or suspended account's codes go nowhere (its page is offline).
-  if (!qr || qr.artist.closedAt || qr.artist.suspendedAt) return go(req, "/?code=unknown");
+  if (!qr || qr.artist.closedAt || qr.artist.suspendedAt) return go(req, "/art?code=unknown");
 
   const handle = qr.artist.slug;
   const route = codeRoute(qr);
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
 // Link checkers send HEAD: answer the same redirect, count nothing.
 export async function HEAD(req: NextRequest, { params }: { params: { code: string } }) {
   const qr = await resolveCode(params.code).catch(() => null);
-  if (!qr || qr.artist.closedAt || qr.artist.suspendedAt) return go(req, "/?code=unknown");
+  if (!qr || qr.artist.closedAt || qr.artist.suspendedAt) return go(req, "/art?code=unknown");
   const handle = qr.artist.slug;
   const route = codeRoute(qr);
   if (route === "ended" || route === "pause") return go(req, `${artistPath(handle)}?expired=1`);
