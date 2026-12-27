@@ -114,7 +114,7 @@ export function planFeatures(): Feature[] {
     { label: "Link page", free: true, pro: true },
     { label: "Share of profit", free: pct(FREE_SPLIT), pro: PRO.monthlyPrintCap ? `${pct(PRO.split)} on ${PRO.monthlyPrintCap} prints/mo` : pct(PRO.split) },
     { label: "Auto videos", free: false, pro: true },
-    { label: "Automations", free: false, pro: true },
+    { label: "More QR code looks", free: false, pro: true },
     { label: "Priority support", free: false, pro: true },
   ];
 }

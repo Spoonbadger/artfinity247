@@ -8,7 +8,7 @@ import ArtSearch from "@/components/browse/ArtSearch";
 import { getTrustBySlug } from "@/lib/artistTrust";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Artists", description: "Independent artists selling prints on Artfinity." };
+export const metadata: Metadata = { alternates: { canonical: "/artists" }, title: "Artists", description: "Independent artists selling prints on Artfinity." };
 
 export default async function ArtistsPage({ searchParams }: { searchParams: Record<string, string | undefined> }) {
   const q = (searchParams.q || "").trim().slice(0, 60) || undefined;

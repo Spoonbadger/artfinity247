@@ -15,8 +15,8 @@ const MESSAGES: Record<string, string> = {
   user_not_found: "No account with that email.",
   bad_password: "That password doesn't match.",
   missing_fields: "Enter your email and password.",
-  account_closed: "This account is closed — contact us to reopen.",
-  account_suspended: "This account is paused — contact us.",
+  account_closed: "This account is closed. Contact us to reopen it.",
+  account_suspended: "This account is paused. Contact us.",
 };
 
 type LoginError = { text: string; link?: { label: string; href: string } };

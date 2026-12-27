@@ -9,7 +9,7 @@ import { SIZE_LABEL } from "@/components/art/pricing";
 import { showAiArt } from "@/lib/aiUse.server";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Browse art", description: "Prints of original art from independent artists, made to order." };
+export const metadata: Metadata = { alternates: { canonical: "/art" }, title: "Browse art", description: "Prints of original art from independent artists, made to order." };
 
 export default async function ArtPage({ searchParams }: { searchParams: Record<string, string | undefined> }) {
   const q = (searchParams.q || "").trim().slice(0, 80) || undefined;

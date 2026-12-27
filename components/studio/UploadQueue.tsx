@@ -281,7 +281,7 @@ export default function UploadQueue({ handle, split, files: initialFiles, cloud:
     writeDraft(handle, { items, index, owned, announced, finished });
   }, [handle, items, index, owned, announced, finished]);
 
-  // A Drive / Dropbox import ends: one toast for the lot ("12 pieces added — fill in details below").
+  // A Drive / Dropbox import ends: one toast for the lot ("12 pieces added. Fill in the details below").
   useEffect(() => {
     if (!importRun.length) return;
     const run = items.filter((i) => importRun.includes(i.id));
@@ -292,7 +292,7 @@ export default function UploadQueue({ handle, split, files: initialFiles, cloud:
     const bad = run.length - ok;
     const pieces = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"}`;
     if (ok) {
-      saved(`${pieces(ok)} added — fill in details below`, bad ? { description: `${bad} couldn't be imported. ${bad === 1 ? "It says" : "Each one says"} why, with a fix.` } : undefined);
+      saved(`${pieces(ok)} added. Fill in the details below`, bad ? { description: `${bad} couldn't be imported. ${bad === 1 ? "It says" : "Each one says"} why, with a fix.` } : undefined);
     } else {
       const retryable = run.filter((i) => remotes.current.has(i.id)).map((i) => i.id);
       failed(`Couldn't import ${bad === 1 ? "that file" : `those ${bad} files`}`, {

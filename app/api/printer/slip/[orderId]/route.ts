@@ -20,7 +20,7 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
     .map((i) => `<tr><td><b>${esc(i.title)}</b><div class="m">${esc(i.artist)}</div></td><td>${esc(i.size)}, ${esc(i.inches)}<div class="m">${esc(i.frame)}</div></td><td class="r">${i.quantity}</td></tr>`)
     .join("");
   const notes = wo.parcelNotes
-    .map((n) => `<figure><blockquote>${esc(n.body.trim()).replace(/\n/g, "<br>")}</blockquote><figcaption>— ${esc(n.artist)}</figcaption></figure>`)
+    .map((n) => `<figure><blockquote>${esc(n.body.trim()).replace(/\n/g, "<br>")}</blockquote><figcaption>${esc(n.artist)}</figcaption></figure>`)
     .join("");
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Packing slip #${wo.number}</title>

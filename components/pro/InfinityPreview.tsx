@@ -70,7 +70,7 @@ function VideoPreview({ piece, host }: { piece: PreviewPiece; host: string }) {
 }
 
 const STEPS: { what: string; note: string; dab: string; soon?: boolean }[] = [
-  { what: "You upload a painting", note: "That's the only step that's yours.", dab: "#8b2a4b" },
+  { what: "You upload a painting", note: "Same as on Free.", dab: "#8b2a4b" },
   { what: "A video is made for it", note: "Saved to your Share kit, ready to post.", dab: "#ff5a36", soon: true },
   { what: "Posted to Instagram, TikTok, Facebook and Pinterest", note: "With the title, price and your link.", dab: "#e1306c", soon: true },
 ];
@@ -79,7 +79,7 @@ function AutomationsPreview() {
   return (
     <div className="grid content-start gap-3">
       <h3 className="t-card">Automations</h3>
-      <p className="t-muted">Upload once. Infinity does the posting.</p>
+      <p className="t-muted">Auto-posting is on the way. It isn't part of the price today.</p>
       <ol className="grid gap-0">
         {STEPS.map((s, i) => (
           <li key={s.what} className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-3 pb-4 last:pb-0">
@@ -95,7 +95,7 @@ function AutomationsPreview() {
           </li>
         ))}
       </ol>
-      <p className="t-small">Until auto-posting goes live, every post is ready to share by hand in your Share kit.</p>
+      <p className="t-small">For now, post by hand from your Share kit.</p>
     </div>
   );
 }

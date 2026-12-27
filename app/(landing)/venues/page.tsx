@@ -33,7 +33,7 @@ export default async function VenuesIndex({ searchParams }: { searchParams?: Rec
     <div className="pb-20">
       <PageHead
         title="Where to see the art"
-        sub={<>Local art in {venues.length} NYC {venues.length === 1 ? "spot" : "spots"}. Scan the code beside a piece to buy a print.</>}
+        sub={venues.length ? <>Art in {venues.length} {venues.length === 1 ? "place" : "places"}. Scan the code beside a piece to buy a print.</> : undefined}
         stroke="var(--af-coral)"
       />
       <div className="mx-auto grid max-w-[1240px] gap-4 px-4 sm:px-6">
@@ -63,8 +63,9 @@ export default async function VenuesIndex({ searchParams }: { searchParams?: Rec
               </ul>
           </>
         ) : (
-          <EmptyCanvas title="Venues coming soon">
-            <p className="t-muted">We&apos;re hanging art in cafés and shops around the city.</p>
+          <EmptyCanvas title="No partner venues yet">
+            <p className="t-muted">Have a café or shop with bare walls? Artists would love to hang there.</p>
+            <Link href="/contact" className="btn btn-blue">Talk to us</Link>
           </EmptyCanvas>
         )}
       </div>

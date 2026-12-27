@@ -52,7 +52,7 @@ function EmptyWall({ isOwner }: { isOwner?: boolean }) {
   return (
     <div className="grid justify-items-start gap-3 rounded-2xl border border-dashed border-line bg-wall/60 p-8">
       <span className="paint-dab h-6 w-6" style={{ ["--dab" as string]: "var(--accent, var(--af-sticker))" }} />
-      <p className="text-[17px] font-semibold text-ink">{isOwner ? "Your page is live — add your first piece" : "New work coming soon."}</p>
+      <p className="text-[17px] font-semibold text-ink">{isOwner ? "Your page is live. Add your first piece." : "New work coming soon."}</p>
       <p className="max-w-[52ch] text-[14px] text-ink-2">
         {isOwner
           ? "Only you see this note. Each piece you add hangs here, ready to order as a print, with a QR code you can print right after."

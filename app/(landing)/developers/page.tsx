@@ -85,7 +85,6 @@ export default async function DevelopersPage() {
     <div className="overflow-x-clip">
       {/* HERO */}
       <section className="relative border-b border-line">
-        <BrushStroke className="pointer-events-none absolute -right-20 top-16 hidden h-14 w-[380px] rotate-[-5deg] opacity-30 md:block" color="var(--af-scan)" />
         <div className="mx-auto grid max-w-[1240px] gap-8 px-4 pb-14 pt-10 sm:px-6 md:pt-14 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-14 lg:pb-20">
           <div className="min-w-0">
             <h1 className="display text-[54px] sm:text-[76px] lg:text-[88px]">

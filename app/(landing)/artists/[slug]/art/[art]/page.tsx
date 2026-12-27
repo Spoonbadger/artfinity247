@@ -18,6 +18,7 @@ import { deliveryRange } from "@/lib/delivery";
 import { getReviews } from "@/lib/reviews";
 import { galleryRooms, imageFacts } from "@/lib/artGallery";
 import { paint, parseTheme } from "@/components/artist/theme";
+import { productJsonLd } from "@/lib/productJsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -124,6 +125,17 @@ export default async function ArtPage({ params, searchParams }: Props) {
         }}
       />
       <ViewBeacon artistId={a.id} artworkId={art.id} />
+      {art.status === "APPROVED" && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: productJsonLd({
+            title: art.title, artist: a.artist_name || a.name, url: artPath(a.slug, art.slug!), imageUrl: art.imageUrl,
+            prices: PRINT_SIZES.filter((sz) => !art.printableSizes?.length || art.printableSizes.includes(sz)).map((sz) => priceFor(art, sz).list),
+            soldOut: !!edition?.soldOut,
+            reviews: pieceReviews.summary,
+          }) }}
+        />
+      )}
     <ScanView
       art={{
         id: art.id,

@@ -42,7 +42,7 @@ export default function ResendConfirmButton({ email, className, label = "Resend 
   return (
     <button type="button" onClick={resend} disabled={busy} className={cn("btn btn-sm shrink-0", className)}>
       {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-      {sent ? "Sent — send again" : label}
+      {sent ? "Sent. Send again" : label}
     </button>
   );
 }
@@ -51,7 +51,7 @@ export default function ResendConfirmButton({ email, className, label = "Resend 
 export function ConfirmEmailProblem({ email, title = "Confirm your email to get paid", tone = "warning", children }: { email?: string; title?: string; tone?: "warning" | "error"; children?: ReactNode }) {
   const { busy, sent, resend } = useResend(email);
   return (
-    <Problem tone={tone} title={title} fix={{ label: busy ? "Sending…" : sent ? "Sent — send again" : "Resend confirmation", onClick: () => { if (!busy) resend(); } }}>
+    <Problem tone={tone} title={title} fix={{ label: busy ? "Sending…" : sent ? "Sent. Send again" : "Resend confirmation", onClick: () => { if (!busy) resend(); } }}>
       {children ?? <>We only pay out to confirmed accounts. Click the link we sent{email ? <> to <b>{email}</b></> : null}, then come back here.</>}
     </Problem>
   );

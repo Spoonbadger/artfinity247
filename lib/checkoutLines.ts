@@ -85,7 +85,7 @@ export function stripeLineItem(l: Line, base: string): Stripe.Checkout.SessionCr
       product_data: {
         tax_code: TAX_CODE,
         // "Print — Night Market by Maya Chen, Medium 8 × 12 in"
-        name: `Print — ${l.art.title}${l.art.artistName ? ` by ${l.art.artistName}` : ""}, ${SIZE_LABEL[l.size]} ${sizeInches(l.size)}`.slice(0, 250),
+        name: `Print: ${l.art.title}${l.art.artistName ? ` by ${l.art.artistName}` : ""}, ${SIZE_LABEL[l.size]} ${sizeInches(l.size)}`.slice(0, 250),
         description: [
           l.frameChosen ? `${l.frameColor === "natural" ? "Natural wood" : l.frameColor === "white" ? "White" : "Black"} frame` : "Unframed",
           l.art.editionSize ? `Limited edition of ${l.art.editionSize}` : "",

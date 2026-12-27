@@ -114,7 +114,7 @@ export async function POST(req: Request) {
           tax_behavior: "exclusive",
           product_data: {
             tax_code: TAX_CODE,
-            name: `Print — ${l.art.title}, ${BULK_SIZE_LABEL[l.size].name} ${BULK_SIZE_LABEL[l.size].inches} in${l.framed ? ", framed" : ""}`,
+            name: `Print: ${l.art.title}, ${BULK_SIZE_LABEL[l.size].name} ${BULK_SIZE_LABEL[l.size].inches} in${l.framed ? ", framed" : ""}`,
             description: "Bulk print at cost. Doesn't count as a sale.",
             images: l.art.imageUrl ? [/^https?:\/\//.test(l.art.imageUrl) ? l.art.imageUrl : `${base}${l.art.imageUrl.startsWith("/") ? "" : "/"}${l.art.imageUrl}`] : [],
             metadata: {

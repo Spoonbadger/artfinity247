@@ -6,8 +6,7 @@ import Link from "next/link";
 /**
  * Small cookie notice: a slim strip at the bottom on phones, a small pill in the bottom-left corner on wider screens.
  * Pages with a sticky bottom bar (the scan page's buy bar) set `--af-bottom-bar` on :root and it docks on top of the bar.
- * There, and on pages that set `--af-cookie-wait` (painting, cart), it waits for the first scroll, so the title, price
- * and buttons stay clear on load.
+ * It waits for the first scroll, so nothing covers the first screen of any page.
  */
 export default function CookieBanner() {
   const [visible, setVisible] = useState(false);
@@ -16,9 +15,7 @@ export default function CookieBanner() {
     try {
       if (localStorage.getItem("cookieConsent") === "accepted") return;
     } catch {}
-    const css = getComputedStyle(document.documentElement);
-    const wait = (parseFloat(css.getPropertyValue("--af-bottom-bar")) || 0) > 0 || css.getPropertyValue("--af-cookie-wait").trim() === "1";
-    if (!wait || window.scrollY > 80) {
+    if (window.scrollY > 80) {
       setVisible(true);
       return;
     }
@@ -54,7 +51,7 @@ export default function CookieBanner() {
             Details
           </Link>
         </p>
-        <button type="button" onClick={accept} className="btn btn-blue btn-sm min-h-[36px] shrink-0 px-4 text-[14px] sm:min-h-[40px]">
+        <button type="button" onClick={accept} className="btn btn-ghost btn-sm min-h-[36px] shrink-0 px-4 text-[14px] sm:min-h-[40px]">
           OK
         </button>
       </div>

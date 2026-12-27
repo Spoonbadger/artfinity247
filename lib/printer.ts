@@ -193,7 +193,7 @@ export function workOrderText(wo: WorkOrder): { subject: string; text: string } 
   if (wo.parcelNotes.length) {
     lines.push("");
     lines.push("PARCEL NOTE: print this and put it in the parcel");
-    for (const n of wo.parcelNotes) lines.push(`"${n.body.trim()}"\n— ${n.artist}`);
+    for (const n of wo.parcelNotes) lines.push(`"${n.body.trim()}"\n${n.artist}`);
   }
   lines.push("");
   lines.push(`Packing slip: ${wo.slipUrl}`);

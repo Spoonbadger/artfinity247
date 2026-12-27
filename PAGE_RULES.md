@@ -102,8 +102,7 @@ a readable column (about 68 characters) and clear steps between title, section a
 - One exception, on purpose: **statement cards**. The sign-up, login and password cards (`AuthCard`) and other
   single hero cards on entry pages keep the bold look: 2px ink border with a hard 8–10px ink offset shadow. Use it
   for one focal card on a page, never for lists or dashboards. (Thomas, Nov 2026 review.)
-- Brand paint stays where it carries the fun: the home page sticker badge, brush strokes and the dabs on artist
-  cards; the yellow sticker "Print all" button and the brush under the earnings number in QR codes.
+- Brand paint stays where it carries the fun: the yellow sticker "Print all" button and the brush under the earnings number in QR codes.
 
 ### Type scale
 
@@ -126,9 +125,18 @@ a readable column (about 68 characters) and clear steps between title, section a
   badges.
 - `.eyebrow` (12px uppercase) labels a group; it is not a heading for a card.
 
+### The wall label (Dec 2026)
+
+- Artfinity's picture is a piece on a real wall with its label beside it. `WallLabel` (code, title, artist) is that label;
+  use it wherever a public page shows "a code". Don't draw another one.
+- Show art in real rooms: `roomPhoto()` in `lib/scenes/roomPhotos.ts` hangs any live piece in one of our photos at true
+  size. Photos and art have square corners and sit straight. No tilted cards, tape, drifting strips or fake phones where a
+  photo would do.
+- Steps are plain numbers. The art brings the colour, not blobs behind numbers.
+
 ### Paint
 
-- One painted accent per screen area. Paint marks brand moments, not every element.
+- One brush stroke per page, under one word of the title. Not under section headings, and not floating in corners.
 - Keep: the logo, artwork, the dab in `EmptyState`, the brush under page titles on public pages, the splotch behind
   the current item in the help and policy side lists, medals and brush moments on artist pages, QR card designs.
 - In the Studio and admin, the highlighter goes on the active nav item only, not under page titles too.

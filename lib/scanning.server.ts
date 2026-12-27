@@ -308,7 +308,7 @@ export async function scanCheckout(req: Request, artistId: string, id: string): 
       locale: "en",
       customer_email: artist?.email,
       expires_at: Math.floor(Date.now() / 1000) + 2 * 3600,
-      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: b.priceCents, product_data: { name: `Painting scans — ${n} ${n === 1 ? "painting" : "paintings"}`, description: "Scanned in NYC. The files go straight onto your artworks." } } }],
+      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: b.priceCents, product_data: { name: `Painting scans: ${n} ${n === 1 ? "painting" : "paintings"}`, description: "Scanned in NYC. The files go straight onto your artworks." } } }],
       metadata: { kind: "scan", scanBookingId: b.id },
       payment_intent_data: { description: `Artfinity painting scans ${ref}`, statement_descriptor_suffix: statementSuffix(ref.replace(/^SC-/, "")), metadata: { scanBookingId: b.id } },
       custom_text: { submit: { message: `Booking ${ref}. Paying locks in your scan date.` } },
@@ -390,7 +390,7 @@ export async function adminStep(id: string, step: AdminStep, input: StepInput, a
       const fresh = (await loadBooking(id))!;
       await mailArtist(
         b.artistId,
-        free ? `Your scan is confirmed for ${when(fresh.scheduledFor)}` : `Your scan is confirmed — pay ${usd(priceCents)}`,
+        free ? `Your scan is confirmed for ${when(fresh.scheduledFor)}` : `Your scan is confirmed. Pay ${usd(priceCents)}`,
         (first) =>
           free
             ? `Hi ${first},\n\nYour scan is confirmed, and there's nothing to pay.\n\n${handoffLine(fresh)}\n\nYour booking: ${studioLink(id)}\n\nArtfinity`
@@ -432,7 +432,7 @@ export async function adminStep(id: string, step: AdminStep, input: StepInput, a
       const loose = b.items.filter((i) => !i.artworkId).length;
       await mailArtist(
         b.artistId,
-        best ? `Your scans are in — you can now sell up to ${best.inches}` : "Your scans are in",
+        best ? `Your scans are in. You can now sell up to ${best.inches}` : "Your scans are in",
         (first) =>
           `Hi ${first},\n\nYour new scans are on your artworks${titles.length ? `: ${titles.join(", ")}` : ""}.${best ? ` Buyers can now order prints up to ${best.name} (${best.inches}).` : ""}\n\n` +
           `${loose ? `We also scanned ${loose} ${loose === 1 ? "piece" : "pieces"} that ${loose === 1 ? "isn't" : "aren't"} on Artfinity yet. Upload ${loose === 1 ? "it" : "them"} and reply to this email, and we'll attach the scans.\n\n` : ""}` +

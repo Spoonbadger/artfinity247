@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import SensitiveImage from "@/components/site/SensitiveImage";
+import { artImage } from "@/lib/artImage";
 import { money } from "@/lib/earnings";
 import { cn } from "@/lib/utils";
 import { artistPath, artPath } from "@/lib/urls";
@@ -21,7 +22,8 @@ export function HungArt({ src, alt, sensitive, priority = false }: { src: string
     <div className="grid h-full w-full place-items-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={src}
+        {...artImage(src)}
+        sizes="(min-width: 1024px) 290px, 46vw"
         alt={alt}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
@@ -37,7 +39,8 @@ function NaturalArt({ src, alt, sensitive, priority = false }: { src: string; al
   const picture = (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={src}
+      {...artImage(src)}
+      sizes="(min-width: 1024px) 290px, 46vw"
       alt={alt}
       loading={priority ? "eager" : "lazy"}
       decoding="async"
