@@ -9,7 +9,8 @@ import { orderNumber, verifyPrinterLink } from "@/lib/printer";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest, { params }: { params: { itemId: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ itemId: string }> }) {
+  const params = await props.params;
   const q = req.nextUrl.searchParams;
   if (!verifyPrinterLink(`orig:${params.itemId}`, q.get("e"), q.get("t"))) {
     return NextResponse.json({ error: "This download link is invalid or has expired. Ask Artfinity for a new work order." }, { status: 403 });

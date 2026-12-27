@@ -19,7 +19,8 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-export default async function VerificationPage({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function VerificationPage(props: { searchParams: Promise<{ tab?: string }> }) {
+  const searchParams = await props.searchParams;
   await adminOrRedirect("/admin/verification");
   const tab = TABS.find((t) => t.id === searchParams.tab) ?? TABS[0];
 

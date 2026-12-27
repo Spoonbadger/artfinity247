@@ -14,7 +14,8 @@ import { codeOrderNumber, STATUS_LABEL } from "@/lib/printQueueFormat";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const { admin, denied } = await adminRoleGuard(body.action === "refund_note" ? "money" : "orders");
   if (denied) return denied;

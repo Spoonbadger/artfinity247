@@ -26,7 +26,8 @@ type Filter = (typeof FILTERS)[number]["id"];
 const SOURCE: Record<string, string> = { page: "Your page", checkout: "At checkout", links: "Links page", import: "Imported" };
 const SHOW = 500;
 
-export default async function FollowersPage({ searchParams }: { searchParams: { show?: string } }) {
+export default async function FollowersPage(props: { searchParams: Promise<{ show?: string }> }) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/followers");
   const show: Filter = (FILTERS.find((f) => f.id === searchParams.show)?.id ?? "all") as Filter;
   const where = {

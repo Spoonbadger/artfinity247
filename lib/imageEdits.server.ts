@@ -2,7 +2,7 @@
 // Quarter turns and plain crops use sharp directly (no resampling). Straighten and "Fix angle" fold into one
 // projective map, inverse-sampled once from the original with bilinear filtering on raw pixels (sharp has no
 // perspective transform; same approach as lib/scenes/composite.ts).
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import { editPlan, isIdentity, parseStored, warp, type ImageEdits, type StoredEdits } from "@/lib/imageEdits";
 import { inArtistFolder } from "@/lib/storage";
 
@@ -10,7 +10,7 @@ import { inArtistFolder } from "@/lib/storage";
 const MAX_EDGE = 16000;
 
 /** Encodes print masters: high-quality JPEG, no chroma subsampling, sRGB. */
-const master = (img: sharp.Sharp) => img.jpeg({ quality: 95, chromaSubsampling: "4:4:4", mozjpeg: true });
+const master = (img: Sharp) => img.jpeg({ quality: 95, chromaSubsampling: "4:4:4", mozjpeg: true });
 
 /** Upright W×H of an image file (EXIF orientation applied). */
 export async function uprightSize(buf: Buffer) {

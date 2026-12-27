@@ -15,7 +15,8 @@ async function own(id: string) {
   return { link };
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const found = await own(params.id);
   if ("error" in found) return found.error;
   const parsed = linkInput.partial().safeParse(await req.json().catch(() => ({})));
@@ -40,7 +41,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   return NextResponse.json({ link });
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const found = await own(params.id);
   if ("error" in found) return found.error;
   await prisma.artistLink.delete({ where: { id: found.link.id } });

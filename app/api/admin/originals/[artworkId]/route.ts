@@ -8,7 +8,8 @@ import { originalResponse } from "@/lib/storage";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest, { params }: { params: { artworkId: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ artworkId: string }> }) {
+  const params = await props.params;
   // Printing and moderation both need the full-res file, and support does both ("orders" = "moderation" = support).
   const { denied } = await adminRoleGuard("orders");
   if (denied) return denied;

@@ -6,10 +6,8 @@ import cloudinary from '@/lib/cloudinary'
 export const dynamic = "force-dynamic"
 export const dynamicParams = true
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { slug: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
 
   try {
     const artwork = await prisma.artwork.findUnique({
@@ -59,10 +57,8 @@ export async function GET(
 }
 
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { slug: string } } // keeps same route file
-) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const { user, denied } = await activeUserGuard("Log in to keep going."); // signed in, not paused or closed
   if (denied) return denied;
 

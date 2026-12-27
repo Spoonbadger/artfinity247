@@ -16,7 +16,8 @@ import HangingCard from "@/components/places/HangingCard";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Edit art" };
 
-export default async function EditArtPage({ params }: { params: { slug: string } }) {
+export default async function EditArtPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const slug = decodeURIComponent(params.slug);
   const artist = await requireArtist(`/studio/art/${slug}`);
   const art = await prisma.artwork.findUnique({

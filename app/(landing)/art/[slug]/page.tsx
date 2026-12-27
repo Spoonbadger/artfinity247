@@ -6,9 +6,11 @@ import { artPath, withQuery } from "@/lib/urls";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: { slug: string }; searchParams: Record<string, string | string[] | undefined> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-export default async function OldArtUrl({ params, searchParams }: Props) {
+export default async function OldArtUrl(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const art = await prisma.artwork.findUnique({
     where: { slug: decodeURIComponent(params.slug) },
     select: { slug: true, artist: { select: { slug: true } } },

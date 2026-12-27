@@ -17,7 +17,8 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-export default async function ReportsPage({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function ReportsPage(props: { searchParams: Promise<{ tab?: string }> }) {
+  const searchParams = await props.searchParams;
   await adminOrRedirect("/admin/reports");
   const tab = TABS.find((t) => t.id === searchParams.tab) ?? TABS[0];
 

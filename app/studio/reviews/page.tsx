@@ -21,7 +21,8 @@ const FILTERS = [
   { id: "photos", label: "With photos" },
 ] as const;
 
-export default async function StudioReviewsPage({ searchParams }: { searchParams: { show?: string } }) {
+export default async function StudioReviewsPage(props: { searchParams: Promise<{ show?: string }> }) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/reviews");
   const show = FILTERS.find((f) => f.id === searchParams.show)?.id ?? "all";
   const base = { artistId: artist.id, status: "published" };

@@ -63,7 +63,7 @@ export default function BarChart({ buckets, series, mode = "stack", label }: { b
         {buckets.map((b, i) => {
           const x0 = PAD_L + i * step + (step - barW) / 2;
           const dim = hover !== null && hover !== i ? 0.5 : 1;
-          const marks: JSX.Element[] = [];
+          const marks: React.JSX.Element[] = [];
           if (mode === "stack") {
             let acc = 0;
             const lastIdx = b.values.reduce((li, v, k) => (v > 0 ? k : li), -1);

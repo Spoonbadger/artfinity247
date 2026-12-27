@@ -39,7 +39,8 @@ function paintingSvg(seed: string, w: number, h: number) {
     <rect width="100%" height="100%" fill="url(#g)"/>${shapes.join("")}</svg>`;
 }
 
-export async function GET(_req: NextRequest, { params }: { params: { name: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ name: string }> }) {
+  const params = await props.params;
   if (!mockImportAllowed()) return NextResponse.json({ error: "Not found", code: "not_found" }, { status: 404 });
   const name = params.name;
   if (name === "expired.jpg") return new NextResponse("This link has expired", { status: 410 });

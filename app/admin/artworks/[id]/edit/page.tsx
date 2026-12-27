@@ -10,7 +10,8 @@ import ArtworkEditForm from "../../../_components/ArtworkEditForm";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Edit artwork" };
 
-export default async function AdminEditArtwork({ params }: { params: { id: string } }) {
+export default async function AdminEditArtwork(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await adminOrRedirect(`/admin/artworks/${params.id}/edit`);
   const a = await prisma.artwork.findUnique({
     where: { id: params.id },

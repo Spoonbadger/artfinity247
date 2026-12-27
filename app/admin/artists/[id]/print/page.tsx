@@ -12,7 +12,11 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Print codes" };
 
 // Admins print any artist's codes on the same screen artists use (POST /api/studio/print with artistId).
-export default async function AdminPrintCodesPage({ params, searchParams }: { params: { id: string }; searchParams: PresetParams }) {
+export default async function AdminPrintCodesPage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<PresetParams> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   await adminRoleOrRedirect(`/admin/artists/${params.id}/print`, "orders");
   const a = await prisma.artist.findUnique({ where: { id: params.id }, select: { id: true, name: true, artist_name: true, closedAt: true } });
   if (!a || a.closedAt) notFound();

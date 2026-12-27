@@ -20,7 +20,10 @@ import { QR_END_DATES } from "@/lib/features";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "QR codes" };
 
-export default async function QrPage({ searchParams }: { searchParams: { art?: string; preset?: string; code?: string } }) {
+export default async function QrPage(
+  props: { searchParams: Promise<{ art?: string; preset?: string; code?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/qr");
   // ?code=K7P2 (from My codes) reopens a saved code: its artwork, look, venue and deal.
   const wantCode = normalizeCode(searchParams.code);

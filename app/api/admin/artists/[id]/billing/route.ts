@@ -15,7 +15,8 @@ export const runtime = "nodejs";
 const ACTIONS = ["cancel_at_period_end", "cancel_now", "resume", "sync"] as const;
 type Action = (typeof ACTIONS)[number];
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, denied } = await adminRoleGuard("money");
   if (denied) return denied;
   const input = (await req.json().catch(() => ({}))) as { action?: unknown };

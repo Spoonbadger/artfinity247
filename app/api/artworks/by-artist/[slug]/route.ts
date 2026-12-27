@@ -4,10 +4,8 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic"
 export const dynamicParams = true
 
-export async function GET(
-    req: NextRequest,
-    { params }: { params: { slug: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+    const params = await props.params;
     const { slug } = params
 
     const artist = await prisma.artist.findUnique({

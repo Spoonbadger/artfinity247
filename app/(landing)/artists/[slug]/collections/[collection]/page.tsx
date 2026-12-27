@@ -26,9 +26,10 @@ const ORDER = [
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: { slug: string; collection: string }; searchParams?: Record<string, string | undefined> };
+type Props = { params: Promise<{ slug: string; collection: string }>; searchParams?: Promise<Record<string, string | undefined>> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const data = await getPublicCollection(params.slug, params.collection).catch(() => null);
   if (!data) return { title: "Collection" };
   const { artist, collection } = data;
@@ -123,7 +124,9 @@ function Neighbor({ dir, artistSlug, c }: { dir: "prev" | "next"; artistSlug: st
   );
 }
 
-export default async function CollectionPage({ params, searchParams }: Props) {
+export default async function CollectionPage(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const data = await getPublicCollection(params.slug, params.collection);
   if (!data) notFound();
   const { artist, collection, prev, next } = data;

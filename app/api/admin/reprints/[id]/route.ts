@@ -13,7 +13,8 @@ export const runtime = "nodejs";
 
 const ACTIONS: Decision[] = ["approve", "refund", "decline"];
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, denied } = await adminRoleGuard("reprints");
   if (denied) return denied;
   const input = await req.json().catch(() => ({}));

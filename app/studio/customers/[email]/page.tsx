@@ -17,7 +17,8 @@ export const metadata = { title: "Customer" };
 const SHOW_ORDERS = 3;
 
 // The [email] segment holds an opaque customer id (customerHref); old links with the email redirect to it.
-export default async function CustomerPage({ params }: { params: { email: string } }) {
+export default async function CustomerPage(props: { params: Promise<{ email: string }> }) {
+  const params = await props.params;
   const artist = await requireArtist("/studio/customers");
   const found = await customerFromParam(artist.id, params.email);
   if (!found) notFound();

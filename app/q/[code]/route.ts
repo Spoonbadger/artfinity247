@@ -22,7 +22,8 @@ function go(req: NextRequest, path: string) {
   return res;
 }
 
-export async function GET(req: NextRequest, { params }: { params: { code: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ code: string }> }) {
+  const params = await props.params;
   const qr = await resolveCode(params.code).catch((e) => { console.error("[q] lookup failed", e); return null; });
   // A closed or suspended account's codes go nowhere (its page is offline).
   if (!qr || qr.artist.closedAt || qr.artist.suspendedAt) return go(req, "/?code=unknown");
@@ -54,7 +55,8 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
 }
 
 // Link checkers send HEAD: answer the same redirect, count nothing.
-export async function HEAD(req: NextRequest, { params }: { params: { code: string } }) {
+export async function HEAD(req: NextRequest, props: { params: Promise<{ code: string }> }) {
+  const params = await props.params;
   const qr = await resolveCode(params.code).catch(() => null);
   if (!qr || qr.artist.closedAt || qr.artist.suspendedAt) return go(req, "/?code=unknown");
   const handle = qr.artist.slug;

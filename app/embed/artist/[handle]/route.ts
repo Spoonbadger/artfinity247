@@ -11,7 +11,8 @@ import { loadArtistEmbed, param } from "../../_data";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest, { params }: { params: { handle: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ handle: string }> }) {
+  const params = await props.params;
   const o = parseEmbedOptions(req.nextUrl.searchParams);
   const base = siteBase(req);
   let data;

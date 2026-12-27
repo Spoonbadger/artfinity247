@@ -67,7 +67,10 @@ async function getExtras(artistId: string) {
   return { extras };
 }
 
-export default async function SalesPage({ searchParams }: { searchParams: { when?: string; month?: string; sort?: string; all?: string } }) {
+export default async function SalesPage(
+  props: { searchParams: Promise<{ when?: string; month?: string; sort?: string; all?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/sales");
   const splitNow = await artistSplitNow(artist.id);
   const [allSales, { extras }, artCount, bal] = await Promise.all([getSales(artist.id), getExtras(artist.id), prisma.artwork.count({ where: { artistId: artist.id } }), getBalance(artist.id)]);

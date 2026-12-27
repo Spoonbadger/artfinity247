@@ -11,7 +11,8 @@ import { showAiArt } from "@/lib/aiUse.server";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Browse art", description: "Prints of original art from independent artists, made to order." };
 
-export default async function ArtPage({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function ArtPage(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const q = (searchParams.q || "").trim().slice(0, 80) || undefined;
   const city = searchParams.city || undefined;
   const sort = artSort(searchParams.sort);
@@ -29,7 +30,7 @@ export default async function ArtPage({ searchParams }: { searchParams: Record<s
   const size = (PRINT_SIZE_KEYS as string[]).includes(searchParams.size || "") ? searchParams.size : undefined;
   const artist = searchParams.artist?.slice(0, 60) || undefined;
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
-  const showAi = showAiArt();
+  const showAi = await showAiArt();
 
   const started = performance.now();
   const [{ art, total, pages }, cities, artists] = await Promise.all([

@@ -45,7 +45,8 @@ function page(title: string, body: string, status: number, theme: EmbedTheme, ac
   return new Response(embedDocument({ title, css: vars(theme, accent) + CSS + extraCss, body, theme }), { status, headers: embedHeaders(status === 200) });
 }
 
-export async function GET(req: NextRequest, { params }: { params: { slug: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const q = req.nextUrl.searchParams;
   const { theme, accent: accentOpt } = parseEmbedOptions(q);
   const autosize = parseBool(q.get("autosize"), false);

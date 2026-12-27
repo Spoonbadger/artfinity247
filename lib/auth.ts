@@ -51,7 +51,7 @@ async function checkToken(token: string | undefined | null): Promise<{ user: Jwt
  * accounts still come back here (pages can explain); requireUser() refuses them.
  */
 export async function getUserFromCookie(): Promise<JwtUser | null> {
-  return (await checkToken(cookies().get("auth-token")?.value))?.user ?? null;
+  return (await checkToken((await cookies()).get("auth-token")?.value))?.user ?? null;
 }
 
 /** Same checks for a raw token string (older routes that read the cookie themselves). */
@@ -89,7 +89,7 @@ export async function getUserFromRequestAuthHeader(req: Request): Promise<JwtUse
 
 /** The cookie's user and whether the account is active, suspended or closed; null when not signed in. */
 async function cookieSession(): Promise<{ user: JwtUser; state: AccountState } | null> {
-  const s = await checkToken(cookies().get("auth-token")?.value);
+  const s = await checkToken((await cookies()).get("auth-token")?.value);
   return s ? { user: s.user, state: accountState(s.row) } : null;
 }
 

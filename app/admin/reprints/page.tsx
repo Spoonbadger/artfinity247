@@ -17,7 +17,8 @@ const TABS = [
   { id: "done", label: "Decided" },
 ] as const;
 
-export default async function AdminReprintsPage({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function AdminReprintsPage(props: { searchParams: Promise<{ tab?: string }> }) {
+  const searchParams = await props.searchParams;
   await adminOrRedirect("/admin/reprints");
   const tab = TABS.find((t) => t.id === searchParams.tab)?.id ?? "open";
 

@@ -3,7 +3,7 @@
 // quad in the output, inverse-mapped with bilinear sampling on raw RGBA buffers. ~1600px output in well under a second.
 import path from "node:path";
 import fsp from "node:fs/promises";
-import sharp from "sharp";
+import sharp, { type OverlayOptions, type Sharp } from "sharp";
 import { projectRoot } from "@/lib/projectRoot";
 import { apply, frameBox, hexToRgb, homography, invert, mul, solveWall, type M3, type P } from "./geometry";
 import { loadCatalog, variantForScene, sceneLabelFor, type Catalog, type CatalogPhoto, type CatalogVariant } from "./catalog";
@@ -132,8 +132,8 @@ async function flatPrint(artBuf: Buffer, size: PrintSizeKey, frame: FrameKey, ma
   if (blur) art = art.blur(Math.max(1, Math.max(iw, ih) / 14));
   const artPng = await art.png().toBuffer();
 
-  const layers: sharp.OverlayOptions[] = [];
-  let base: sharp.Sharp;
+  const layers: OverlayOptions[] = [];
+  let base: Sharp;
   if (frame === "none") {
     base = sharp({ create: { width: FW, height: FH, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 1 } } });
     layers.push({ input: artPng, left: ix, top: iy });

@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ffffff" };
 
 // Served at /@handle/art/<slug> (rewrite in next.config.mjs). params.slug is the handle, params.art the artwork slug.
-type Props = { params: { slug: string; art: string }; searchParams: Record<string, string | string[] | undefined> };
+type Props = { params: Promise<{ slug: string; art: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const artSelect = {
   id: true,
@@ -51,7 +51,8 @@ async function loadArt(rawSlug: string) {
   return prisma.artwork.findUnique({ where: { slug }, select: artSelect });
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const art = await loadArt(params.art).catch(() => null);
   if (!art || art.status !== "APPROVED" || art.artist.closedAt || art.artist.suspendedAt) return { title: "Artwork" };
   const name = art.artist.artist_name || art.artist.name;
@@ -68,7 +69,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ArtPage({ params, searchParams }: Props) {
+export default async function ArtPage(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   // A printed code's ?off= counts when signed; old unsigned cards get up to 10% for a while (lib/scanSign.ts).
   const offRaw = parseDiscount(searchParams.off);
   const scan = scanDiscount(decodeURIComponent(params.art), offRaw, parseVenue(searchParams.at), searchParams.s);
@@ -84,7 +87,7 @@ export default async function ArtPage({ params, searchParams }: Props) {
 
   // Short link (?c=K7P2 from /q/K7P2): venue and discount come from the code's DB record, so they're trusted.
   // An artist-page code scanned earlier (cookie) still counts on that artist's other pieces.
-  const qr = await codeForArt(searchParams.c, cookies().get(CODE_COOKIE)?.value, art);
+  const qr = await codeForArt(searchParams.c, (await cookies()).get(CODE_COOKIE)?.value, art);
   // The line follows the code's Place: its name while open, nothing once it has closed or ended.
   const venue = qr ? scanVenue(qr) : parseVenue(searchParams.at);
   const partner = qr ? (qr.place ? (venue ? qr.place.venue : null) : qr.venuePartner) : null;

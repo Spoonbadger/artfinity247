@@ -49,7 +49,10 @@ async function getCityCards() {
   );
 }
 
-export default async function Home({ searchParams }: { searchParams?: Record<string, string | string[] | undefined> }) {
+export default async function Home(
+  props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }
+) {
+  const searchParams = await props.searchParams;
   const [{ heroArt, perPrint, smallPerPrint, price, monthBefore }, artists, popular, cities] = await Promise.all([getHeroData(), getArtists({ take: 4, pieces: 1, featured: true }), getPopular(), getCityCards()]);
   const trust = await getTrustBySlug(artists.map((a) => a.slug));
 

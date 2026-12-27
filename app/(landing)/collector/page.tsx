@@ -84,7 +84,8 @@ function Timeline({ step, dates, tracking }: { step: number; dates: (string | nu
   );
 }
 
-export default async function CollectorPage({ searchParams }: { searchParams: { sort?: string; wsort?: string } }) {
+export default async function CollectorPage(props: { searchParams: Promise<{ sort?: string; wsort?: string }> }) {
+  const searchParams = await props.searchParams;
   const me = await requireCollector("/collector");
 
   const [orders, follows, saved, rewards] = await Promise.all([

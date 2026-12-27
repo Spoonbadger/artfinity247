@@ -11,13 +11,14 @@ import ViewBeacon from "@/components/analytics/ViewBeacon";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 async function artistOf(slug: string) {
   return prisma.artist.findFirst({ where: { slug: { equals: decodeURIComponent(slug), mode: "insensitive" }, closedAt: null, suspendedAt: null }, select: { id: true, slug: true, name: true, artist_name: true, profileImage: true } });
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const a = await artistOf(params.slug).catch(() => null);
   if (!a) return { title: "Collections" };
   const name = a.artist_name || a.name;
@@ -35,7 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** All of an artist's collections: /artists/<handle>/collections (and /@handle/collections once rewritten). */
-export default async function ArtistCollectionsPage({ params }: Props) {
+export default async function ArtistCollectionsPage(props: Props) {
+  const params = await props.params;
   const artist = await artistOf(params.slug);
   if (!artist) notFound();
   const collections = await getPublicCollections(artist.slug);

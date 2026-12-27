@@ -291,6 +291,7 @@ function DeleteAccount() {
         <div role="status" className="grid gap-2 rounded-2xl border border-edge bg-wall p-4">
           <b className="font-display text-[22px] [font-variation-settings:'wdth'_80]">Your account is closed.</b>
           <p className="text-[14px]">Your page is offline. You&apos;ll still be paid what you&apos;ve earned, on the normal schedule. We emailed you the details. Changed your mind? <a href="/contact" className="font-semibold underline underline-offset-2">Message us</a> and we&apos;ll reopen it.</p>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full load, so nothing from the closed session stays cached */}
           <a href="/" className="btn btn-ghost justify-self-start">Go to the homepage</a>
         </div>
       ) : !open ? (

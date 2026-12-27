@@ -66,7 +66,10 @@ function planStatus(v: BillingView, daysLeft: number): { head: string; line: str
   }
 }
 
-export default async function ProPage({ searchParams }: { searchParams?: { billing?: string; session_id?: string; start?: string; interval?: string } }) {
+export default async function ProPage(
+  props: { searchParams?: Promise<{ billing?: string; session_id?: string; start?: string; interval?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/infinity");
   const now = new Date();
   // Back from Stripe Checkout: turn Infinity on now rather than waiting for the webhook.

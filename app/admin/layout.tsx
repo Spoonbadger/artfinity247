@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s · 
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   // Invite links are opened by people who aren't admins yet: no gate, no admin chrome (middleware sets x-af-path).
-  if ((headers().get("x-af-path") || "").startsWith("/admin/invite/")) return <div className="min-h-[100svh] bg-wall">{children}</div>;
+  if (((await headers()).get("x-af-path") || "").startsWith("/admin/invite/")) return <div className="min-h-[100svh] bg-wall">{children}</div>;
   const admin = await adminRoleOrRedirect();
   const [openReports, heldReviews, openReprints, toModerate, toVerify, openAlerts, codeOrdersToPrint, scanRequests, toPrint] = await Promise.all([
     prisma.artReport.count({ where: { status: "open" } }).catch(() => 0),

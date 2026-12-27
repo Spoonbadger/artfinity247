@@ -88,8 +88,9 @@ export async function ArtGrid({ art, className }: { art: CardArt[]; className?: 
   ]);
   // Masonry: each piece at its own shape. Phones start in two columns and desktops in four; the browser
   // corrects the guess for tablets before the first paint.
-  const ua = headers().get("user-agent") || "";
-  const phone = headers().get("sec-ch-ua-mobile") === "?1" || /Mobi|Android|iPhone|iPod/i.test(ua);
+  const h = await headers();
+  const ua = h.get("user-agent") || "";
+  const phone = h.get("sec-ch-ua-mobile") === "?1" || /Mobi|Android|iPhone|iPod/i.test(ua);
   return (
     <Masonry initialCols={phone ? 2 : 4} className={className}>
       {art.map((a, i) => <ArtCard key={a.id} art={a} priority={i < 4} trust={trust.get(a.artist.slug)} edition={editions.get(a.id)} natural />)}

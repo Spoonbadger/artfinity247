@@ -18,7 +18,8 @@ const SORTS = [
 ];
 const AROUND = "Around New York";
 
-export default async function VenuesIndex({ searchParams }: { searchParams?: Record<string, string | undefined> }) {
+export default async function VenuesIndex(props: { searchParams?: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const venues = await publicVenues();
   const hood = (v: (typeof venues)[number]) => v.neighborhood?.trim() || AROUND;
   const sort = searchParams?.sort;

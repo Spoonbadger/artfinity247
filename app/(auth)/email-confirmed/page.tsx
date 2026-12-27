@@ -17,7 +17,8 @@ const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 
 
 type Status = "ok" | "expired" | "used" | "invalid";
 
-export default async function EmailConfirmed({ searchParams }: { searchParams: { status?: string } }) {
+export default async function EmailConfirmed(props: { searchParams: Promise<{ status?: string }> }) {
+  const searchParams = await props.searchParams;
   const status: Status = (["ok", "expired", "used", "invalid"] as const).find((s) => s === searchParams.status) ?? "invalid";
   const user = await getUserFromCookie().catch(() => null);
   const me = user?.id ? await prisma.artist.findUnique({ where: { id: user.id }, select: { email: true, emailVerifiedAt: true, stripeAccountId: true, stripePayoutsEnabled: true } }) : null;

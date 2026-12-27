@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-export async function GET(req: NextRequest, { params }: { params: { orderId: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ orderId: string }> }) {
+  const params = await props.params;
   const q = req.nextUrl.searchParams;
   if (!verifyPrinterLink(`slip:${params.orderId}`, q.get("e"), q.get("t"))) {
     return NextResponse.json({ error: "This link is invalid or has expired." }, { status: 403 });

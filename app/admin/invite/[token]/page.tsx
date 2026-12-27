@@ -11,7 +11,8 @@ import { AcceptButton, LogoutButton, ResendConfirmButton } from "./InviteButtons
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin invite", robots: { index: false } };
 
-export default async function InvitePage({ params }: { params: { token: string } }) {
+export default async function InvitePage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const user = await getUserFromCookie();
   const c = await checkInvite(params.token, user?.id ?? null);
   const here = `/admin/invite/${params.token}`;

@@ -96,7 +96,7 @@ Every remote provider is called with plain `fetch`: no SDKs. AWS requests are si
 `IMAGE_MODERATION_PROVIDER=local` runs [NSFWJS](https://github.com/infinitered/nsfwjs) (MIT, MobileNetV2) with pure `@tensorflow/tfjs` on our own server. No native binary, so it runs on Vercel serverless. `lib/moderation/local.ts` loads it once per server instance; sharp decodes the image.
 
 - **Model files** ship with the app in `data/models/nsfwjs/mobilenet_v2` (`model.json` 118 KB + one 2.6 MB weight file). No CDN at run time. `scripts/extract-nsfw-model.mjs` copies them out of the nsfwjs package; run it again after upgrading nsfwjs.
-- **Server only.** TensorFlow and nsfwjs are `serverComponentsExternalPackages` in `next.config.mjs` and loaded with a dynamic import, so they never reach the browser bundle. The nsfwjs package's own base64 copies of the models (38 MB) are excluded from the server trace.
+- **Server only.** TensorFlow and nsfwjs are `serverExternalPackages` in `next.config.mjs` and loaded with a dynamic import, so they never reach the browser bundle. The nsfwjs package's own base64 copies of the models (38 MB) are excluded from the server trace.
 - **Speed** (dev box, pure JS CPU backend): about 1.5 s to load the model on a cold start, then 1.3 to 1.9 s per 1600px preview. Well inside the 6 s timeout. If it gets slow, `@tensorflow/tfjs-backend-wasm` is the next step (not installed).
 - **Mapping.** NSFWJS returns five classes that add up to 1: Drawing, Neutral, Sexy, Porn, Hentai.
 
