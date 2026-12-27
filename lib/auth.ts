@@ -7,9 +7,10 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { SignJWT, jwtVerify } from "jose";
 import { accountState, gateResponse, type AccountState } from "@/lib/accountGate";
+import { TWO_STEP_COOKIE, twoStepPassed } from "@/lib/twoStepCookie";
 
-export type JwtUser = { id: string; slug?: string; email?: string; role?: "ADMIN" | "USER"; sv?: number; exp?: number };
-type SessionRow = { closedAt: Date | null; suspendedAt: Date | null; sessionVersion: number };
+export type JwtUser = { id: string; slug?: string; email?: string; role?: "ADMIN" | "USER"; sv?: number; exp?: number; twoStepPending?: true };
+type SessionRow = { closedAt: Date | null; suspendedAt: Date | null; sessionVersion: number; totpEnabledAt: Date | null };
 
 const SECRET = new TextEncoder().encode(process.env.JWT_SECRET!);
 
@@ -27,7 +28,7 @@ export function signAuthToken(
 // One small query per artist per request (deduped by React's request cache in server components).
 const sessionRow = cache(async (id: string): Promise<SessionRow | null> => {
   const { prisma } = await import("@/lib/prisma");
-  return prisma.artist.findUnique({ where: { id }, select: { closedAt: true, suspendedAt: true, sessionVersion: true } });
+  return prisma.artist.findUnique({ where: { id }, select: { closedAt: true, suspendedAt: true, sessionVersion: true, totpEnabledAt: true } });
 });
 
 /** Signature + expiry + session version. Returns the token's user and the artist's row, or null. */
@@ -43,6 +44,13 @@ async function checkToken(token: string | undefined | null): Promise<{ user: Jwt
   const row = await sessionRow(user.id);
   if (!row) return null; // removed account
   if ((typeof user.sv === "number" ? user.sv : 0) !== row.sessionVersion) return null; // signed out elsewhere
+  // An admin with two-step login on is a regular user until this browser has entered a code (lib/twoStep.ts).
+  if (user.role === "ADMIN" && row.totpEnabledAt) {
+    const check = (await cookies()).get(TWO_STEP_COOKIE)?.value;
+    if (!(await twoStepPassed(check, { id: user.id, sessionVersion: row.sessionVersion, totpEnabledAt: row.totpEnabledAt }))) {
+      user = { ...user, role: "USER", twoStepPending: true };
+    }
+  }
   return { user, row };
 }
 
@@ -120,6 +128,7 @@ export async function activeUserGuard(notSignedIn?: string): Promise<{ user: Jwt
 
 export async function requireAdmin(): Promise<JwtUser> {
   const u = await requireUser();
+  if (u.twoStepPending) throw Object.assign(new Error("Enter your two-step code to use the admin. Reload this page to get there."), { status: 403, code: "two_step" });
   if (u.role !== "ADMIN") throw Object.assign(new Error("Forbidden"), { status: 403 });
   return u;
 }

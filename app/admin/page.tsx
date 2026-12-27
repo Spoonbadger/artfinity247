@@ -38,7 +38,8 @@ function nyMidnight(now: Date) {
 type Window = { id: string; label: string; since: Date };
 
 export default async function AdminDashboard() {
-  await adminOrRedirect("/admin");
+  const admin = await adminOrRedirect("/admin");
+  const twoStep = await prisma.artist.findUnique({ where: { id: admin.id }, select: { totpEnabledAt: true } });
   const now = new Date();
   const windows: Window[] = [
     { id: "today", label: "Today", since: nyMidnight(now) },
@@ -178,6 +179,12 @@ export default async function AdminDashboard() {
   return (
     <div className="grid gap-6">
       <PageHead title="Needs you now" sub={`${dateLabel} · ${total ? `${total} to do` : "all clear"}`} />
+      {!twoStep?.totpEnabledAt && (
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border-[1.5px] border-edge-strong bg-white px-4 py-3 text-[15px]">
+          <span className="min-w-0 flex-1 basis-[240px]"><b>Your admin login is only a password.</b> Add a code from your phone. It takes a minute.</span>
+          <Link href="/admin/settings/sign-in" className="btn btn-blue btn-sm">Set it up</Link>
+        </p>
+      )}
 
       <section aria-label="To do, most urgent first" className="af-panel overflow-hidden">
         {queue.length === 0 ? (

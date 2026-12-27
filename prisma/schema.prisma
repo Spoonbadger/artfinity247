@@ -208,6 +208,12 @@ model Artist {
   adminRole          String?
   // Which admin alerts this admin gets, and how: { "<kind>": "instant" | "digest" | "off" }
   adminNotify        Json?
+  // Two-step login for admins (lib/twoStep.ts): the encrypted app secret (set but not enabled = setup not finished),
+  // when it was turned on, the last code's time step (a code works once), and hashed one-time recovery codes.
+  totpSecret         String?
+  totpEnabledAt      DateTime?
+  totpLastStep       Int?
+  totpRecovery       String[]  @default([])
   suspendedAt        DateTime?
   suspendedReason    String?
   // "Let Artfinity feature my work on its social accounts" (Share kit). The social queue skips artists who turn it off.
