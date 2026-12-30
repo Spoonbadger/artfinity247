@@ -1,15 +1,11 @@
 import Link from "next/link";
 import { artImage } from "@/lib/artImage";
 import { money, type SizeKey } from "@/lib/earnings";
-import { scanUrl } from "@/lib/qr/render";
-import { artPath, SITE_URL } from "@/lib/urls";
-import { cardSVG, DEFAULT_DESIGN, fromPrice, renderCard, type ArtInfo } from "@/components/qr/card";
-import { loadFonts } from "@/components/qr/text";
+import { artPath } from "@/lib/urls";
+import { fromPrice } from "@/components/qr/card";
 import { getWallArt, type HeroArt } from "./heroData";
+import { pieceInfo, pieceLabel } from "./pieces";
 import s from "./HeroWall.module.css";
-
-/** Hangs in the frame until there is a live piece to show. */
-const SAMPLE = { slug: "lemons", title: "Lemons", artist: "", imageUrl: "/photos/home/lemons-800.webp", markups: { small: 1500, medium: 1500, large: 1500, xl: 1500 } } satisfies ArtInfo;
 
 /** The small frames on the far walls, measured from the wide photo (the phone one doesn't show them). */
 const FRAMES = [
@@ -25,9 +21,9 @@ const FRAMES = [
  * the artist would print: their title, their price and a code that opens that piece.
  */
 export default async function HeroWall({ art, markup }: { art: HeroArt | null; markup: Record<SizeKey, number> }) {
-  const info: ArtInfo = art ? { slug: art.slug, title: art.title, artist: art.artist.name, imageUrl: art.imageUrl, markups: markup } : SAMPLE;
+  const info = pieceInfo(art, markup);
   const href = art ? artPath(art.artist.slug, art.slug) : "/art";
-  const label = cardSVG(renderCard(DEFAULT_DESIGN, info, await loadFonts(), art ? scanUrl(art.slug, art.artist.slug) : `${SITE_URL}/art`, "hero"));
+  const label = await pieceLabel(art, markup, "hero");
   const around = await getWallArt(FRAMES.length, art?.slug);
   const by = art ? `${info.title} by ${info.artist}` : info.title;
   return (
@@ -35,7 +31,7 @@ export default async function HeroWall({ art, markup }: { art: HeroArt | null; m
       <div className={s.stage}>
         {FRAMES.map((style, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} {...artImage(around[i] ?? SAMPLE.imageUrl, [200, 320, 480])} sizes="13vw" alt="" loading="lazy" decoding="async" className={s.far} style={style} />
+          <img key={i} {...artImage(around[i] ?? info.imageUrl, [200, 320, 480])} sizes="13vw" alt="" loading="lazy" decoding="async" className={s.far} style={style} />
         ))}
         <Link href={href} className={s.paper} aria-label={`${by}, prints from ${money(fromPrice(info))}`}>
           <span className={s.mat}>

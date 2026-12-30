@@ -69,7 +69,7 @@ export default async function Home(props: { searchParams?: Promise<Record<string
       </section>
 
       {/* HOW: right after the promise, before the shop */}
-      <HowItWorks />
+      <HowItWorks art={heroArt} markup={markup} />
 
       {/* PRINTS: most sold first */}
       {popular.length > 0 && (

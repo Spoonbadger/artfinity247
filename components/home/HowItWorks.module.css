@@ -1,0 +1,7 @@
+/* The step photos (public/photos/home/README.md) are 4:5 with see-through openings. The live piece and its label sit
+   behind them. Places and slants are measured from the photos, so change them together. */
+.under { position: absolute; display: block; max-width: none; translate: -50% -50%; background: #fff; }
+.cover { object-fit: cover; }
+.mat { display: grid; place-items: center; container-type: inline-size; }
+.mat img { max-width: 88cqw; max-height: 115cqw; object-fit: contain; }
+.label svg { display: block; width: 100%; height: 100%; }
