@@ -12,9 +12,10 @@ const select = {
   artist: { select: { name: true, artist_name: true, slug: true } },
 } as const;
 
+// Featured: safe for work and made without AI (lib/aiUse.ts).
+const live = { ...PUBLIC_ART, ...FEATURED_OK, status: "APPROVED" as const, sensitive: { isEmpty: true } };
+
 async function getHeroArt() {
-  // Featured: safe for work and made without AI (lib/aiUse.ts).
-  const live = { ...PUBLIC_ART, ...FEATURED_OK, status: "APPROVED" as const, sensitive: { isEmpty: true } };
   // A different live, safe-for-work piece every hour. Picked on the server, so the first paint already has it
   // (no swap, no layout shift). Hourly, not per visit, so its room photo comes from the CDN for nearly everyone.
   const n = await prisma.artwork.count({ where: live });
@@ -41,4 +42,14 @@ export async function getHeroData() {
     ? { slug: hero.slug!, title: hero.title, imageUrl: hero.imageUrl, sensitive: hero.sensitive, artist: { name: displayName(hero.artist), slug: hero.artist.slug } }
     : null;
   return { heroArt, markup, perPrint, price };
+}
+
+/** Image URLs for the small frames in the background of the hero photo: newest pieces, one per artist before any repeats. */
+export async function getWallArt(count: number, notSlug?: string): Promise<string[]> {
+  const rows = await prisma.artwork.findMany({ where: live, orderBy: { createdAt: "desc" }, take: 60, select: { slug: true, imageUrl: true, artistId: true } });
+  const pool = rows.filter((r) => r.slug !== notSlug);
+  const seen = new Set<string>();
+  const first = pool.filter((r) => !seen.has(String(r.artistId)) && seen.add(String(r.artistId)));
+  const urls = [...first, ...pool.filter((r) => !first.includes(r))].map((r) => r.imageUrl);
+  return urls.length ? Array.from({ length: count }, (_, i) => urls[i % urls.length]) : [];
 }

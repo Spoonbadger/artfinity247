@@ -5,11 +5,20 @@ import { scanUrl } from "@/lib/qr/render";
 import { artPath, SITE_URL } from "@/lib/urls";
 import { cardSVG, DEFAULT_DESIGN, fromPrice, renderCard, type ArtInfo } from "@/components/qr/card";
 import { loadFonts } from "@/components/qr/text";
-import type { HeroArt } from "./heroData";
+import { getWallArt, type HeroArt } from "./heroData";
 import s from "./HeroWall.module.css";
 
 /** Hangs in the frame until there is a live piece to show. */
 const SAMPLE = { slug: "lemons", title: "Lemons", artist: "", imageUrl: "/photos/home/lemons-800.webp", markups: { small: 1500, medium: 1500, large: 1500, xl: 1500 } } satisfies ArtInfo;
+
+/** The small frames on the far walls, measured from the wide photo (the phone one doesn't show them). */
+const FRAMES = [
+  { left: "5.719%", top: "20.071%", width: "9.335%", aspectRatio: 0.752, transform: "matrix(.9917,-.1289,0,1,0,0)" },
+  { left: "17.719%", top: "27.297%", width: "6.003%", aspectRatio: 0.696, transform: "matrix(.9988,.0499,0,1,0,0)" },
+  { left: "30.433%", top: "26.349%", width: "9.279%", aspectRatio: 0.76, transform: "matrix(.9976,.0698,0,1,0,0)" },
+  { left: "46.62%", top: "25.443%", width: "6.251%", aspectRatio: 0.725, transform: "matrix(.9929,-.1191,0,1,0,0)" },
+  { left: "56.373%", top: "21.468%", width: "7.416%", aspectRatio: 0.766, transform: "matrix(.9929,-.1191,0,1,0,0)" },
+];
 
 /**
  * The photo behind the home page headline. Any artist's piece hangs in the frame, and the label beside it is the one
@@ -19,10 +28,15 @@ export default async function HeroWall({ art, markup }: { art: HeroArt | null; m
   const info: ArtInfo = art ? { slug: art.slug, title: art.title, artist: art.artist.name, imageUrl: art.imageUrl, markups: markup } : SAMPLE;
   const href = art ? artPath(art.artist.slug, art.slug) : "/art";
   const label = cardSVG(renderCard(DEFAULT_DESIGN, info, await loadFonts(), art ? scanUrl(art.slug, art.artist.slug) : `${SITE_URL}/art`, "hero"));
+  const around = await getWallArt(FRAMES.length, art?.slug);
   const by = art ? `${info.title} by ${info.artist}` : info.title;
   return (
     <div className={s.wall}>
       <div className={s.stage}>
+        {FRAMES.map((style, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={i} {...artImage(around[i] ?? SAMPLE.imageUrl, [200, 320, 480])} sizes="13vw" alt="" loading="lazy" decoding="async" className={s.far} style={style} />
+        ))}
         <Link href={href} className={s.paper} aria-label={`${by}, prints from ${money(fromPrice(info))}`}>
           <span className={s.mat}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
