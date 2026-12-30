@@ -2,8 +2,9 @@
 import { prisma } from "@/lib/prisma";
 import { breakdown, type SizeKey } from "@/lib/earnings";
 import { displayName, PUBLIC_ART } from "@/components/browse/data";
-import type { HeroArt } from "./HeroWall";
 import { FEATURED_OK } from "@/lib/aiUse";
+
+export type HeroArt = { slug: string; title: string; imageUrl: string; sensitive: string[]; artist: { name: string; slug: string } };
 
 const select = {
   slug: true, title: true, imageUrl: true, sensitive: true,
