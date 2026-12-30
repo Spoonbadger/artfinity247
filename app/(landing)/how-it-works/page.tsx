@@ -84,7 +84,7 @@ export default async function HowItWorksPage() {
               )
             }
           >
-            <p>Upload a photo of your painting. Artfinity makes a code for it.</p>
+            <p>Scan your painting in high res, upload it and set your prices. Artfinity makes a code for it.</p>
             <p>Print the code and put it up next to the piece: in a café, a gallery, a pop-up, your own hallway.</p>
           </Step>
 

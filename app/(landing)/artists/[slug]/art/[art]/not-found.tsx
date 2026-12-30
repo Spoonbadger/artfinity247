@@ -1,6 +1,6 @@
 import Link from "next/link";
 import SiteHeader from "@/components/site/SiteHeader";
-import Image from "next/image";
+import Image from "@/components/ui/image";
 import { prisma } from "@/lib/prisma";
 import { BrushStroke } from "@/components/af/Brush";
 import { artPath } from "@/lib/urls";

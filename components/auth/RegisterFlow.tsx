@@ -533,9 +533,9 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
                 )}
               >
                 <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                <b className="text-[17px]">Drop a photo of your painting</b>
-                <span className="t-small">JPG or PNG. A phone photo is fine.</span>
-                <span className="btn btn-blue btn-sm mt-2">Choose a photo</span>
+                <b className="text-[17px]">Drop a scan of your painting</b>
+                <span className="t-small">JPG or PNG. A high-res scan prints sharpest.</span>
+                <span className="btn btn-blue btn-sm mt-2">Choose a file</span>
                 {upload?.error && <span className="mt-1 text-[14px] font-semibold text-coral" role="alert">{upload.error}</span>}
               </label>
             ) : (
