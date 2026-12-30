@@ -57,9 +57,9 @@ export default async function Home(props: { searchParams?: Promise<Record<string
         <div className="pointer-events-none mx-auto flex min-h-[max(700px,min(820px,calc(100svh-64px)))] max-w-[1240px] items-end px-4 pb-10 sm:px-6 lg:min-h-[clamp(560px,min(calc(100svh-140px),53.5vw),860px)] lg:items-center lg:py-12">
           <div className="pointer-events-auto w-full lg:w-[46%]">
             <h1 className="display text-[clamp(44px,13.3vw,52px)] text-white sm:text-[76px] lg:text-[clamp(56px,6vw,86px)]">
-              Take every painting to <Brushed color="var(--af-sticker)">infinity.</Brushed>
+              Take your painting to <Brushed color="var(--af-sticker)">infinity.</Brushed>
             </h1>
-            <p className="mb-5 mt-4 max-w-[34ch] text-[18px] leading-snug text-white/90 sm:text-[21px]">Hang a QR code by your art. People scan it, buy a print, and you get paid.</p>
+            <p className="mb-5 mt-4 max-w-[34ch] text-[18px] leading-snug text-white/90 sm:text-[21px]">Get back to doing what you love. <span className="block">We&apos;ll handle the prints.</span></p>
             <ClaimHandle dark cta="Claim it free" />
             <p className="mt-4 text-[15px] text-white/85">
               Here to buy? <Link href="/art" className="font-semibold text-white underline underline-offset-2">Shop prints</Link>
