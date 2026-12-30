@@ -34,13 +34,11 @@ export default async function ArtPage(props: { searchParams: Promise<Record<stri
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
   const showAi = await showAiArt();
 
-  const started = performance.now();
   const [{ art, total, pages }, cities, artistRow] = await Promise.all([
     getArt({ q, city, sort, page, size, artistSlug: artist, verified, showAi, minCents: min != null ? min * 100 : undefined, maxCents: max != null ? max * 100 + 99 : undefined }),
     getCities(),
     artist ? prisma.artist.findUnique({ where: { slug: artist }, select: { name: true, artist_name: true } }) : null,
   ]);
-  const seconds = (performance.now() - started) / 1000;
   const filtered = !!(q || city || min != null || max != null || size || artist || verified);
 
   const current: Record<"q" | "city" | "price" | "min" | "max" | "size" | "artist" | "verified", string | undefined> = {
@@ -103,7 +101,7 @@ export default async function ArtPage(props: { searchParams: Promise<Record<stri
         <Pager page={page} pages={pages} href={href} />
         {total > 0 && (
           <p className="t-small mt-12 text-center">
-            <span className="num">{total.toLocaleString()}</span> {total === 1 ? "piece" : "pieces"} found in <span className="num">{seconds < 0.1 ? Math.max(seconds, 0.001).toFixed(3) : seconds.toFixed(2)}</span> seconds
+            <span className="num">{total.toLocaleString()}</span> {total === 1 ? "piece" : "pieces"}
           </p>
         )}
       </section>

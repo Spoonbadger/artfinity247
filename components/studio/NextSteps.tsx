@@ -61,7 +61,7 @@ export default function NextSteps({ hasProfile, hasArt, hasSold, stripe = "ready
   const steps: Step[] = [
     { key: "upload", label: "Upload your first piece", done: hasArt, href: "/studio/art/new", act: "Upload" },
     { key: "profile", label: "Add a photo and bio", done: hasProfile, href: "/studio/page", act: "Add" },
-    { key: "sale", label: "Hang a code and make a sale", done: hasSold, href: "/studio/qr", act: "Print" },
+    { key: "sale", label: "Hang a code and make a sale", done: hasSold, href: "/studio/print", act: "Print" },
     { key: "share", label: "Share your page", done: shared, act: copied ? "Copied" : "Copy link", onClick: copyLink },
     // Optional: shown as a small suggestion under the list, never as the first step, and it can be skipped.
     { key: "event", label: "Add your next event", done: hasEvent, href: "/studio/events", act: "Add", optional: true },

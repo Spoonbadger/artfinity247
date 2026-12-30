@@ -1,3 +1,4 @@
+import { searchWords } from "@/lib/searchWords";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { basePrices } from "@/lib/artwork_price";
@@ -48,11 +49,12 @@ export async function getArt(opts: { city?: string; q?: string; sort?: ArtSort; 
   if (artistSlug) artist.slug = artistSlug;
   if (verified) artist.verification = "VERIFIED";
   if (Object.keys(artist).length) where.artist = { is: { ...artist, closedAt: null, suspendedAt: null } };
-  if (q) {
+  // Every word has to match somewhere, so "East River Maya" (title and artist, as printed on labels) finds the piece.
+  for (const contains of searchWords(q)) {
     and.push({ OR: [
-      { title: { contains: q, mode: "insensitive" } },
-      { description: { contains: q, mode: "insensitive" } },
-      { artist: { is: { OR: [{ name: { contains: q, mode: "insensitive" } }, { artist_name: { contains: q, mode: "insensitive" } }, { city: { contains: q, mode: "insensitive" } }] } } },
+      { title: { contains, mode: "insensitive" } },
+      { description: { contains, mode: "insensitive" } },
+      { artist: { is: { OR: [{ name: { contains, mode: "insensitive" } }, { artist_name: { contains, mode: "insensitive" } }, { city: { contains, mode: "insensitive" } }] } } },
     ] });
   }
   // Starting price range, in cents, both ends included. A named band (?price=under-50, from older links) counts too.
@@ -108,7 +110,8 @@ function artistWhere({ city, q, verified, featured }: ArtistFilter): Prisma.Arti
   const where: Prisma.ArtistWhereInput = { role: "USER", artworks: { some: featured ? { ...PUBLIC_ART, ...FEATURED_OK } : PUBLIC_ART } };
   if (city) where.citySlug = city;
   if (verified) where.verification = "VERIFIED";
-  if (q) where.OR = [{ name: { contains: q, mode: "insensitive" } }, { artist_name: { contains: q, mode: "insensitive" } }, { city: { contains: q, mode: "insensitive" } }];
+  const words = searchWords(q);
+  if (words.length) where.AND = words.map((contains) => ({ OR: [{ name: { contains, mode: "insensitive" } }, { artist_name: { contains, mode: "insensitive" } }, { city: { contains, mode: "insensitive" } }] }));
   return where;
 }
 

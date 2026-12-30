@@ -3,7 +3,7 @@
 // "More" button for a page header: the secondary links that would otherwise crowd the one primary button.
 // Closes on outside click, Escape, or picking an item.
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,17 @@ export function MoreMenu({ items, label = "More", className }: { items: MoreItem
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const id = useId();
+
+  // Lined up with the button's right edge, then nudged back on screen when that would cut it off (phones).
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (!open || !el) return;
+    const { left, right } = el.getBoundingClientRect();
+    const over = left < 16 ? 16 - left : Math.min(0, document.documentElement.clientWidth - 16 - right);
+    if (over) el.style.transform = `translateX(${over}px)`;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -32,7 +42,7 @@ export function MoreMenu({ items, label = "More", className }: { items: MoreItem
         <MoreHorizontal className="h-4 w-4" aria-hidden="true" />{label}
       </button>
       {open && (
-        <ul id={id} className="absolute right-0 top-[calc(100%+6px)] z-40 grid w-max min-w-[220px] max-w-[min(320px,calc(100vw-32px))] gap-0.5 rounded-xl border border-edge bg-white p-1.5 shadow-[0_14px_34px_-14px_rgba(21,22,27,.45)]">
+        <ul ref={list} id={id} className="absolute right-0 top-[calc(100%+6px)] z-40 grid w-max min-w-[220px] max-w-[min(320px,calc(100vw-32px))] gap-0.5 rounded-xl border border-edge bg-white p-1.5 shadow-[0_14px_34px_-14px_rgba(21,22,27,.45)]">
           {items.map((it) => {
             const inner = (
               <>

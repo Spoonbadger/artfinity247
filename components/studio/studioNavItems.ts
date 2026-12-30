@@ -37,7 +37,7 @@ export const STUDIO_SECTIONS: StudioSection[] = [
     items: [
       { href: "/studio/sales", label: "Orders", dab: "#0f7a55" },
       { href: "/studio/money", label: "Money", dab: "#0f7a55" },
-      { href: "/studio/analytics", label: "Visits and scans", dab: "var(--af-scan)" },
+      { href: "/studio/analytics", label: "Analytics", dab: "var(--af-scan)" },
       { href: "/studio/bulk", label: "Bulk prints", dab: "#ff5a36" },
     ],
   },
@@ -64,6 +64,7 @@ export const STUDIO_SECTIONS: StudioSection[] = [
   {
     id: "account", label: "Account", dab: "#e3b23c", icon: UserRound,
     items: [
+      { href: "/studio/page#account", label: "Settings", dab: "#15161b" },
       { href: "/studio/infinity", label: "Infinity plan", dab: "#e3b23c" },
       { href: "/studio/verify", label: "Verify", dab: "var(--af-scan)" },
       { href: "/studio/purchases", label: "My purchases", dab: "#c98a5a" },
@@ -74,6 +75,23 @@ export const STUDIO_SECTIONS: StudioSection[] = [
 
 /** Flat list for anything that wants every Studio link (search, palettes, tests). */
 export const STUDIO_NAV: StudioNavItem[] = [STUDIO_HOME, ...STUDIO_SECTIONS.flatMap((s) => s.items)];
+
+/** Other words artists type for a page, for the Studio search. */
+export const NAV_WORDS: Record<string, string> = {
+  "/studio/page#account": "account password email phone sign in login name delete",
+  "/studio/art": "price prices edit upload artwork pieces",
+  "/studio/print": "label labels card sticker pdf download",
+  "/studio/qr": "design colors discount deal",
+  "/studio/money": "stripe payout payouts paid bank earnings balance tax",
+  "/studio/sales": "sales shipping refund",
+  "/studio/analytics": "stats visits views scans",
+  "/studio/page": "bio photo picture about",
+  "/studio/links": "instagram social website tiktok",
+  "/studio/infinity": "plan upgrade subscription billing cancel",
+  "/studio/followers": "newsletter",
+  "/studio/developers": "website widget shopify wordpress api",
+  "/studio/verify": "badge verified",
+};
 
 /** The "Your tools" links for an artist's welcome answer, in sidebar order. Empty when they skipped or haven't answered. */
 export function yourTools(goals?: string[] | null): StudioNavItem[] {

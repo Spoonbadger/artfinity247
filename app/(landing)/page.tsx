@@ -6,10 +6,10 @@ import { Brushed } from "@/components/af/Brush";
 import { HungArt } from "@/components/browse/ArtCard";
 import ClaimHandle from "@/components/home/ClaimHandle";
 import CodeNote from "@/components/qr/CodeNote";
-import HeroWall from "@/components/home/HeroWall";
-import { getHeroData } from "@/components/home/heroData";
 import PrintWall from "@/components/home/PrintWall";
 import CityRow from "@/components/home/CityRow";
+import HeroWall from "@/components/home/HeroWall";
+import { getHeroData } from "@/components/home/heroData";
 import HowItWorks from "@/components/home/HowItWorks";
 import EarningsCalculator from "@/components/home/EarningsCalculator";
 import { getArtists, getCities, displayName, PUBLIC_ART } from "@/components/browse/data";
@@ -45,25 +45,31 @@ async function getCityCards() {
 
 export default async function Home(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const searchParams = await props.searchParams;
-  const [{ heroArt, perPrint, price }, artists, popular, cities] = await Promise.all([getHeroData(), getArtists({ take: 4, pieces: 1, featured: true }), getPopular(), getCityCards()]);
+  const [{ heroArt, markup }, artists, popular, cities] = await Promise.all([getHeroData(), getArtists({ take: 4, pieces: 1, featured: true }), getPopular(), getCityCards()]);
 
   return (
     <>
       {searchParams?.code === "unknown" && <CodeNote kind="unknown" />}
-      {/* HERO: what it is, the sign-up for artists, and the way in for buyers */}
-      <section className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 pb-12 pt-6 sm:px-6 md:pt-8 lg:grid-cols-[1fr_1.1fr] lg:gap-14 lg:pb-16">
-        <div className="min-w-0">
-          <h1 className="display text-[54px] sm:text-[84px] lg:text-[88px]">
-            Take every painting to <Brushed color="var(--af-sticker)"><span className="text-scan">infinity.</span></Brushed>
-          </h1>
-          <p className="mt-5 max-w-[34ch] text-[18px] leading-snug text-ink-2 sm:text-[20px]">Hang a QR code by your art. People scan it and buy a print.</p>
-          <ClaimHandle className="mt-6" cta="Claim it free" />
-          <p className="mt-4 text-[15px] text-ink-2">
-            Here to buy? <Link href="/art" className="font-semibold text-ink underline underline-offset-2 hover:text-scan">Shop prints</Link>
-          </p>
+      {/* HERO: one still photo behind it all, with a different artist's piece in the frame every hour. The words sit over the crowd, the art hangs clear of it. */}
+      <section className="relative isolate overflow-hidden bg-[#2a1118] text-white">
+        <HeroWall art={heroArt} markup={markup} />
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgb(42_17_24/.97)_30%,rgb(42_17_24/.8)_44%,transparent_62%)] sm:bg-[linear-gradient(0deg,rgb(42_17_24/.95)_24%,rgb(42_17_24/.72)_36%,transparent_50%)] lg:bg-[linear-gradient(90deg,rgb(42_17_24/.78),rgb(42_17_24/.68)_32%,rgb(42_17_24/.3)_50%,transparent_68%)]" aria-hidden="true" />
+        <div className="pointer-events-none mx-auto flex min-h-[max(700px,min(820px,calc(100svh-64px)))] max-w-[1240px] items-end px-4 pb-10 sm:px-6 lg:min-h-[clamp(560px,min(calc(100svh-140px),53.5vw),860px)] lg:items-center lg:py-12">
+          <div className="pointer-events-auto w-full lg:w-[46%]">
+            <h1 className="display text-[clamp(44px,13.3vw,52px)] text-white sm:text-[76px] lg:text-[clamp(56px,6vw,86px)]">
+              Take your painting to <Brushed color="var(--af-sticker)">infinity.</Brushed>
+            </h1>
+            <p className="mb-5 mt-4 max-w-[34ch] text-[18px] leading-snug text-white/90 sm:text-[21px]">Get back to doing what you love. <span className="block">We&apos;ll handle the prints.</span></p>
+            <ClaimHandle dark cta="Claim it free" />
+            <p className="mt-4 text-[15px] text-white/85">
+              Here to buy? <Link href="/art" className="font-semibold text-white underline underline-offset-2">Shop prints</Link>
+            </p>
+          </div>
         </div>
-        {heroArt && <HeroWall art={heroArt} perPrint={perPrint} price={price} />}
       </section>
+
+      {/* HOW: right after the promise, before the shop */}
+      <HowItWorks />
 
       {/* PRINTS: most sold first */}
       {popular.length > 0 && (
@@ -90,8 +96,6 @@ export default async function Home(props: { searchParams?: Promise<Record<string
           </div>
         </section>
       )}
-
-      {heroArt && <HowItWorks art={heroArt} perPrint={perPrint} price={price} />}
 
       {/* EARNINGS */}
       <section className="border-y border-line bg-wall">
@@ -136,10 +140,13 @@ export default async function Home(props: { searchParams?: Promise<Record<string
       )}
 
       {/* CTA */}
-      <section className="bg-ink text-white">
-        <div className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1.1fr_1fr]">
-          <h2 className="t-page text-white">Claim your page. It&apos;s free.</h2>
-          <ClaimHandle dark className="lg:justify-self-end" />
+      <section className="relative isolate overflow-hidden bg-ink text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/photos/home/studio-2000.webp" srcSet="/photos/home/studio-800.webp 800w, /photos/home/studio-2000.webp 2000w" sizes="100vw" width={2000} height={1333} alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover object-[62%_50%] lg:object-[50%_60%]" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/75 to-ink/10 lg:bg-gradient-to-r lg:from-ink lg:via-ink/80 lg:to-transparent" aria-hidden="true" />
+        <div className="mx-auto grid max-w-[1240px] gap-6 px-4 pb-12 pt-[260px] sm:px-6 lg:py-32">
+          <h2 className="t-page max-w-[12ch] text-white">Claim your page. It&apos;s free.</h2>
+          <ClaimHandle dark />
         </div>
       </section>
     </>

@@ -75,7 +75,7 @@ export default async function AnalyticsPage(
           title={`No visits in the ${win}`}
           body="Try a longer range, or share your page again."
           action={longer ? { label: "See 90 days", href: longer } : { label: "Open Share kit", href: "/studio/share" }}
-          secondary={longer ? { label: "Open Share kit", href: "/studio/share" } : { label: "Print a QR code", href: "/studio/qr" }}
+          secondary={longer ? { label: "Open Share kit", href: "/studio/share" } : { label: "Print a QR code", href: "/studio/print" }}
         />
       )}
 
@@ -93,7 +93,7 @@ export default async function AnalyticsPage(
             title="No views yet"
             body="Share your page or hang a code. Visits show up within minutes."
             action={{ label: "Open Share kit", href: "/studio/share" }}
-            secondary={{ label: "Print a QR code", href: "/studio/qr" }}
+            secondary={{ label: "Print a QR code", href: "/studio/print" }}
             help={{ label: "How analytics work", href: "/help/growing/analytics" }}
           />
         )
@@ -201,7 +201,7 @@ export default async function AnalyticsPage(
             {artworks.length === 0 ? (
               <p className="text-[14px] text-ink-2">
                 Views of single pieces show up here when someone opens one.{" "}
-                <Link href={artCount ? "/studio/qr" : "/studio/art/new"} className="font-semibold text-scan underline-offset-2 hover:underline">{artCount ? "Print a code for a piece" : "Add your first piece"}</Link>
+                <Link href={artCount ? "/studio/print" : "/studio/art/new"} className="font-semibold text-scan underline-offset-2 hover:underline">{artCount ? "Print a code for a piece" : "Add your first piece"}</Link>
               </p>
             ) : (
               <table className="num w-full border-collapse text-[14px]">

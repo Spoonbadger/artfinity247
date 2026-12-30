@@ -434,7 +434,7 @@ export default function ScanView({
             {arrives ? <><b className="font-semibold text-ink">Arrives {arrives}</b> · free US shipping</> : <b className="font-semibold text-ink">Free US shipping</b>}
             {" · "}
             <Link href="/return-policy" className="underline decoration-line underline-offset-2 hover:text-ink">damaged? we&apos;ll help</Link>
-            {" · secure checkout"}
+            {" · tax added at checkout"}
           </p>
         </section>
       </div>
@@ -540,6 +540,7 @@ export default function ScanView({
 
       {/* Sticky buy bar on phones: Buy, Add to cart, and arrival once */}
       <div ref={barRef} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 pb-[calc(8px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur md:hidden">
+        <p className="mb-1.5 text-center text-[13px] font-semibold text-ink">{SIZE_LABEL[size]} print, {sizeInches(size)}, {frame ? `${FRAME_COLORS.find((f) => f.key === frame)?.label.toLowerCase()} frame` : "unframed"}</p>
         <div className="flex gap-2">
           <button type="button" onClick={onAdd} disabled={soldOut} className="btn btn-ghost shrink-0 gap-1.5 px-4 py-3 text-[15px]">
             <ShoppingBag className="h-[18px] w-[18px]" aria-hidden /> Add to cart
@@ -548,7 +549,7 @@ export default function ScanView({
             {soldOut ? "Sold out" : busy ? "Opening…" : `Buy · ${usd(price.now)}`}
           </button>
         </div>
-        <p className="mt-1 text-center text-[13px] text-ink-2">{arrives ? `Arrives ${arrives} · free US shipping` : "Free US shipping"} · help if damaged</p>
+        <p className="mt-1 text-center text-[13px] text-ink-2">{arrives ? `Arrives ${arrives} · free US shipping` : "Free US shipping"}, plus tax</p>
       </div>
     </div>
   );

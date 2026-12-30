@@ -174,7 +174,7 @@ export default async function SalesPage(
           <EmptyState
             title="No sales yet"
             body="Each sale shows up here the moment it happens. Hang a code where people stop and look."
-            action={{ label: "Print a QR code", href: "/studio/qr" }}
+            action={{ label: "Print a QR code", href: "/studio/print" }}
             secondary={{ label: "Share your page", href: "/studio/share" }}
             help={{ label: "Where to hang codes", href: "/help/getting-started/hanging-codes" }}
           />

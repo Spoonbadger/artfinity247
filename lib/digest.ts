@@ -114,7 +114,7 @@ export async function buildDigest(a: ArtistRow, now: Date): Promise<ArtistDigest
   let tip: Tip | null = null;
   // Nothing has ever sold and no code exists: there's no money waiting, so the first thing to do is get a code on
   // show (sign-up says "we'll ask where to send money after your first sale"). Stripe leads again once something sells.
-  const printTip: Tip = { fix: false, text: "You haven't printed a QR code yet. Put one next to your work at your next show or café wall.", link: `${base}/studio/qr` };
+  const printTip: Tip = { fix: false, text: "You haven't printed a QR code yet. Put one next to your work at your next show or café wall.", link: `${base}/studio/print` };
   // Payouts are Stripe-only: until it's set up, earnings wait in their balance.
   if (status === "not_connected" && codes === 0 && soldEver === 0) tip = printTip;
   else if (status === "pending") tip = { fix: true, text: "Your Stripe setup isn't finished. Finish it so we can pay you.", link: `${base}/studio/money` };

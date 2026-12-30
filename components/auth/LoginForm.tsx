@@ -132,6 +132,10 @@ export default function LoginForm({ providers = [] }: { providers?: ProviderId[]
           <Link href={withNext("/register", next)} className="font-bold text-ink underline decoration-2 underline-offset-4 hover:text-scan">
             Claim your page
           </Link>
+          <span className="mt-1 block">
+            Bought a print?{" "}
+            <Link href="/collector" className="font-bold text-ink underline decoration-2 underline-offset-4 hover:text-scan">See your orders</Link>
+          </span>
         </p>
       </form>
     </AuthCard>

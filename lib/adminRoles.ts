@@ -39,7 +39,7 @@ export async function adminRoleGuard(need: Capability | AdminRole = "view"): Pro
   } catch (e: any) {
     const status = e?.status === 401 ? 401 : 403;
     const error = status === 401 ? "Not authenticated" : e?.message && e.message !== "Forbidden" ? e.message : "Forbidden";
-    return { admin: null, denied: NextResponse.json({ error }, { status }) };
+    return { admin: null, denied: NextResponse.json(e?.code ? { error, code: e.code } : { error }, { status }) };
   }
 }
 

@@ -4,12 +4,13 @@
 //   { action: "revoke", inviteId }
 //   { action: "change_role", artistId, role }
 //   { action: "remove", artistId }           back to a regular account, signed out everywhere
+//   { action: "reset_two_step", artistId }   lost phone: two-step login off, signed out everywhere
 // The last owner can't be demoted or removed (lib/adminTeam.ts).
 import { NextRequest, NextResponse } from "next/server";
 import { adminRoleGuard } from "@/lib/adminRoles";
 import { ROLE_LABEL } from "@/lib/adminCaps";
 import { logAdminAction } from "@/lib/audit";
-import { TeamError, changeRole, createInvite, removeAdmin, resendInvite, revokeInvite } from "@/lib/adminTeam";
+import { TeamError, changeRole, createInvite, removeAdmin, resendInvite, resetTwoStep, revokeInvite } from "@/lib/adminTeam";
 import { emailEnabled } from "@/lib/resend";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,11 @@ export async function POST(req: NextRequest) {
         const m = await removeAdmin(str("artistId"));
         await logAdminAction(admin, "team.remove", { type: "artist", id: m.id }, `Removed ${m.email} from the admin team (was ${ROLE_LABEL[m.adminRole]})`, { was: m.adminRole });
         return NextResponse.json({ ok: true, message: `${m.email} is off the team and signed out` });
+      }
+      case "reset_two_step": {
+        const m = await resetTwoStep(str("artistId"), admin.id);
+        await logAdminAction(admin, "team.two_step_reset", { type: "artist", id: m.id }, `Turned off two-step login for ${m.email} and signed them out`);
+        return NextResponse.json({ ok: true, message: `Two-step login is off for ${m.email}. They need to log in again.` });
       }
       default:
         return NextResponse.json({ error: "Unknown action." }, { status: 400 });
