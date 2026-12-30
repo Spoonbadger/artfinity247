@@ -8,6 +8,8 @@ import ClaimHandle from "@/components/home/ClaimHandle";
 import CodeNote from "@/components/qr/CodeNote";
 import PrintWall from "@/components/home/PrintWall";
 import CityRow from "@/components/home/CityRow";
+import HeroWall from "@/components/home/HeroWall";
+import { getHeroData } from "@/components/home/heroData";
 import HowItWorks from "@/components/home/HowItWorks";
 import EarningsCalculator from "@/components/home/EarningsCalculator";
 import { getArtists, getCities, displayName, PUBLIC_ART } from "@/components/browse/data";
@@ -43,23 +45,17 @@ async function getCityCards() {
 
 export default async function Home(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const searchParams = await props.searchParams;
-  const [artists, popular, cities] = await Promise.all([getArtists({ take: 4, pieces: 1, featured: true }), getPopular(), getCityCards()]);
+  const [{ heroArt, markup }, artists, popular, cities] = await Promise.all([getHeroData(), getArtists({ take: 4, pieces: 1, featured: true }), getPopular(), getCityCards()]);
 
   return (
     <>
       {searchParams?.code === "unknown" && <CodeNote kind="unknown" />}
-      {/* HERO: one still photo behind it all (public/photos/home/README.md). The words sit over the crowd, the art hangs clear of it. */}
+      {/* HERO: one still photo behind it all, with a different artist's piece in the frame every hour. The words sit over the crowd, the art hangs clear of it. */}
       <section className="relative isolate overflow-hidden bg-[#2a1118] text-white">
-        <picture>
-          <source media="(min-width: 640px)" srcSet="/photos/home/wall-1600.webp 1600w, /photos/home/wall-2560.webp 2560w, /photos/home/wall-3830.webp 3830w" sizes="(min-width: 1024px) 135vw, 250vw" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/photos/home/wall-tall-800.webp" srcSet="/photos/home/wall-tall-800.webp 800w, /photos/home/wall-tall-1300.webp 1300w" sizes="115vw" width={1300} height={2289} fetchPriority="high"
-            alt="A framed painting of lemons on the white wall of a busy gallery opening. Beside it hangs a small Artfinity label with a QR code and the price of a print."
-            className="absolute inset-0 -z-10 h-full w-full object-cover object-[70%_0%] sm:object-[100%_40%]" />
-        </picture>
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgb(42_17_24/.97)_30%,rgb(42_17_24/.8)_44%,transparent_62%)] sm:bg-[linear-gradient(0deg,rgb(42_17_24/.95)_24%,rgb(42_17_24/.72)_36%,transparent_50%)] lg:bg-[linear-gradient(90deg,rgb(42_17_24/.78),rgb(42_17_24/.68)_32%,rgb(42_17_24/.3)_50%,transparent_68%)]" aria-hidden="true" />
-        <div className="mx-auto flex min-h-[max(700px,min(820px,calc(100svh-64px)))] max-w-[1240px] items-end px-4 pb-10 sm:px-6 lg:min-h-[clamp(560px,min(calc(100svh-140px),53.5vw),860px)] lg:items-center lg:py-12">
-          <div className="w-full lg:w-[46%]">
+        <HeroWall art={heroArt} markup={markup} />
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgb(42_17_24/.97)_30%,rgb(42_17_24/.8)_44%,transparent_62%)] sm:bg-[linear-gradient(0deg,rgb(42_17_24/.95)_24%,rgb(42_17_24/.72)_36%,transparent_50%)] lg:bg-[linear-gradient(90deg,rgb(42_17_24/.78),rgb(42_17_24/.68)_32%,rgb(42_17_24/.3)_50%,transparent_68%)]" aria-hidden="true" />
+        <div className="pointer-events-none mx-auto flex min-h-[max(700px,min(820px,calc(100svh-64px)))] max-w-[1240px] items-end px-4 pb-10 sm:px-6 lg:min-h-[clamp(560px,min(calc(100svh-140px),53.5vw),860px)] lg:items-center lg:py-12">
+          <div className="pointer-events-auto w-full lg:w-[46%]">
             <h1 className="display text-[clamp(44px,13.3vw,52px)] text-white sm:text-[76px] lg:text-[clamp(56px,6vw,86px)]">
               Take every painting to <Brushed color="var(--af-sticker)">infinity.</Brushed>
             </h1>
