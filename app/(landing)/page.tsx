@@ -56,10 +56,10 @@ export default async function Home(props: { searchParams?: Promise<Record<string
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgb(42_17_24/.97)_30%,rgb(42_17_24/.8)_44%,transparent_62%)] sm:bg-[linear-gradient(0deg,rgb(42_17_24/.95)_24%,rgb(42_17_24/.72)_36%,transparent_50%)] lg:bg-[linear-gradient(90deg,rgb(42_17_24/.78),rgb(42_17_24/.68)_32%,rgb(42_17_24/.3)_50%,transparent_68%)]" aria-hidden="true" />
         <div className="pointer-events-none mx-auto flex min-h-[max(700px,min(820px,calc(100svh-64px)))] max-w-[1240px] items-end px-4 pb-10 sm:px-6 lg:min-h-[clamp(560px,min(calc(100svh-140px),53.5vw),860px)] lg:items-center lg:py-12">
           <div className="pointer-events-auto w-full lg:w-[46%]">
-            <h1 className="display text-[clamp(44px,13.3vw,52px)] text-white sm:text-[76px] lg:text-[clamp(56px,6vw,86px)]">
-              Take your painting to <Brushed color="var(--af-sticker)">infinity.</Brushed>
+            <h1 className="display text-[clamp(36px,11.4vw,46px)] text-white sm:text-[68px] lg:text-[clamp(46px,4.9vw,72px)]">
+              Do what you love. <span className="block">We&apos;ll do the <Brushed color="var(--af-sticker)">prints.</Brushed></span>
             </h1>
-            <p className="mb-5 mt-4 max-w-[34ch] text-[18px] leading-snug text-white/90 sm:text-[21px]">Get back to doing what you love. <span className="block">We&apos;ll handle the prints.</span></p>
+            <p className="mb-5 mt-4 max-w-[34ch] text-[18px] leading-snug text-white/90 sm:text-[21px]">Take your painting to infinity.</p>
             <ClaimHandle dark cta="Claim it free" />
             <p className="mt-4 text-[15px] text-white/85">
               Here to buy? <Link href="/art" className="font-semibold text-white underline underline-offset-2">Shop prints</Link>
