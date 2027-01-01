@@ -27,7 +27,7 @@ jobs:
       JWT_SECRET: ci-only-not-a-secret-0123456789abcdef0123456789
       NEXT_PUBLIC_APP_URL: https://ci.example.com
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # pnpm's version comes from "packageManager" in package.json (the same one Vercel uses). Naming a version here
       # too makes the action stop with "Multiple versions of pnpm specified".
