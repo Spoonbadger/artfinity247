@@ -56,7 +56,7 @@ export function labelNotice(added: string[]): string | null {
   if (!added.length) return null;
   const names = added.map((l) => `'${l}'`);
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  return `We marked this ${list} so it's blurred until buyers tap — change it anytime.`;
+  return `We marked this ${list} so it's blurred until buyers tap. Change it anytime.`;
 }
 
 const has = (labels: string[], l: string) => labels.some((x) => x.toLowerCase() === l.toLowerCase());

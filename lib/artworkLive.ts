@@ -1,11 +1,14 @@
 // What happens when a piece goes live (at upload, or when an admin approves it from review):
 // the referral reward and the "your artwork is live" email with its QR download link. Server-only.
+import { ADMIN_TO } from "@/lib/adminNotify";
 import { prisma } from "@/lib/prisma";
 import { artUrl } from "@/lib/urls";
 import { resend } from "@/lib/resend";
 import { rewardReferralOnUpload } from "@/lib/referrals";
 import ArtworkLiveWithQrEmail from "@/emails/ArtworkLiveWithQrEmail";
 import ArtworksBatchLiveEmail from "@/emails/ArtworksBatchLiveEmail";
+import ArtworkRejectedEmail from "@/emails/ArtworkRejectedEmail";
+import { rejectReason } from "@/lib/rejectReasons";
 import NewArtworksBatchEmail from "@/emails/NewArtworksBatchEmail";
 import { DUPLICATE_PREFIX } from "@/lib/imageHash";
 import { draftNewsletterForUpload } from "@/lib/newsletterAuto";
@@ -83,6 +86,32 @@ export async function announceArtworkLive(artworkId: string, { email = true }: {
   }
 }
 
+/** An admin turned a piece down or took it off the page: tell the artist why and what to do. Never throws. */
+export async function announceArtworkRejected(artworkId: string) {
+  try {
+    const a = await prisma.artwork.findUnique({
+      where: { id: artworkId },
+      select: { slug: true, title: true, status: true, flaggedReason: true, artist: { select: { email: true, first_name: true, artist_name: true, name: true } } },
+    });
+    if (!a || a.status !== "REJECTED") return;
+    const why = rejectReason(a.flaggedReason);
+    const base = process.env.NEXT_PUBLIC_APP_URL || "https://theartfinity.com";
+    await resend.emails.send({
+      from: "Artfinity <notifications@theartfinity.com>",
+      to: a.artist.email,
+      replyTo: process.env.CONTACT_EMAIL || "contact@theartfinity.com",
+      subject: `About ${a.title}`,
+      react: ArtworkRejectedEmail({
+        artistName: a.artist.first_name || a.artist.artist_name || a.artist.name || "",
+        title: a.title, reason: why.artist, fix: why.fix,
+        editUrl: a.slug ? `${base}/studio/art/${encodeURIComponent(a.slug)}` : `${base}/studio/art`,
+      }),
+    });
+  } catch (err) {
+    console.error("Artwork rejected email failed", err);
+  }
+}
+
 export type BatchPiece = { title: string; url: string; imageUrl: string; status: "live" | "review"; duplicate: boolean };
 
 /**
@@ -130,7 +159,7 @@ export async function announceBatch(artistId: string, ids: string[]): Promise<{ 
       const dups = pieces.filter((p) => p.duplicate).length;
       await resend.emails.send({
         from: "Artfinity <notifications@theartfinity.com>",
-        to: "craig@theartfinity.com",
+        to: ADMIN_TO,
         subject: `${pieces.length} new artworks from ${name || "an artist"}${review ? ` – ${review} to review` : ""}${dups ? ` (${dups} possible duplicate${dups === 1 ? "" : "s"})` : ""}`,
         react: NewArtworksBatchEmail({ artistName: name, city: artist.city, state: artist.state, pieces }),
       });

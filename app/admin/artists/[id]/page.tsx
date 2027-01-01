@@ -33,7 +33,8 @@ const BILLING_LABEL: Record<BillingView["kind"], string> = {
   free: "No subscription", earned: "Free months (no subscription)", renews: "Paying, renews", trial: "Subscribed, free months first", cancels: "Subscribed, cancels at period end", payment_failed: "Infinity payment failed",
 };
 
-export default async function AdminArtistPage({ params }: { params: { id: string } }) {
+export default async function AdminArtistPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const me = await adminRoleOrRedirect(`/admin/artists/${params.id}`);
   const a = await prisma.artist.findUnique({
     where: { id: params.id },

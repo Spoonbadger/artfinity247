@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getArt, getArtists, getCities } from "@/components/browse/data";
 import { searchPlaces } from "@/lib/places";
 import { rateLimit } from "@/lib/rateLimit";
+import { AI_ART_COOKIE } from "@/lib/aiUse";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export async function GET(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (!rateLimit(`suggest:${ip}`, 120, 60_000)) return NextResponse.json({ artists: [], art: [], places: [] }, { status: 429 });
   try {
-    const [artists, { art }, scenes] = await Promise.all([getArtists({ q, take: 4, pieces: 0 }), getArt({ q, perPage: 5 }), cities()]);
+    const [artists, { art }, scenes] = await Promise.all([getArtists({ q, take: 4, pieces: 0 }), getArt({ q, perPage: 5, showAi: req.cookies.get(AI_ART_COOKIE)?.value === "1" }), cities()]);
     const ql = q.toLowerCase();
     // Neighborhoods with art first (they link to their scene), then NYC places to search by.
     const withArt = scenes.filter((c) => c.name.toLowerCase().includes(ql)).slice(0, 3).map((c) => ({ label: c.name, sub: `${c.pieces} ${c.pieces === 1 ? "piece" : "pieces"}`, href: `/scenes/${c.slug}` }));

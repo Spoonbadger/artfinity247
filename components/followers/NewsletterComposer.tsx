@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useUnsavedChanges } from "@/components/forms/useUnsavedChanges";
 import { failed, problemFrom, saved } from "@/lib/feedback";
 import { EmptyState } from "@/components/studio/EmptyState";
 import { Problem } from "@/components/studio/Problem";
@@ -53,6 +54,9 @@ export default function NewsletterComposer({
   const [showAll, setShowAll] = useState(false);
   // Why the last send or test couldn't go, shown above the buttons with its fix.
   const [blocker, setBlocker] = useState<null | "followers" | "content">(null);
+  // Leaving with words that aren't saved asks first.
+  const [savedAs, setSavedAs] = useState(() => JSON.stringify([initial?.subject ?? "", initial?.body ?? "", initial?.artworkIds ?? []]));
+  useUnsavedChanges(busy === null && !!(subject.trim() || body.trim()) && JSON.stringify([subject, body, picked]) !== savedAs);
   const subjectRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -127,6 +131,7 @@ export default function NewsletterComposer({
         return;
       }
       const data = await res.json().catch(() => ({}));
+      if (action !== "test") setSavedAs(JSON.stringify([subject, body, picked]));
       if (action === "test") saved(`Test sent to ${data.to}`, { description: "Check your inbox (and spam) to see it the way followers will." });
       if (action === "save") {
         setId(data.id);

@@ -1,11 +1,14 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportClientError } from "@/lib/reportClientError";
 import Link from "next/link";
 import CrookedFrame from "@/components/browse/Crooked";
 import { useUser } from "@/components/contexts";
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const { currentUser } = useUser();
+  useEffect(() => { reportClientError(error); }, [error]);
   return (
     <main className="grid min-h-[70svh] place-content-center gap-8 px-4 py-14 text-center">
       <CrookedFrame stroke="var(--af-coral)">
@@ -16,8 +19,8 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
         </svg>
       </CrookedFrame>
       <div className="grid justify-items-center gap-3">
-        <h1 className="t-page">Paint spilled.</h1>
-        <p className="t-body max-w-[44ch] text-ink-2">Something broke on our side. Nothing you saved is lost.</p>
+        <h1 className="t-page">Something broke.</h1>
+        <p className="t-body max-w-[44ch] text-ink-2">It&apos;s on our side. Nothing you saved is lost.</p>
         {error?.digest && <p className="t-small">Ref {error.digest}</p>}
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           <button type="button" onClick={() => reset()} className="btn btn-blue">Try again</button>

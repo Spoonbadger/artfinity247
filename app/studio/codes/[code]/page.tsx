@@ -39,7 +39,8 @@ function Bars({ rows, color, total }: { rows: { name: string; n: number }[]; col
   );
 }
 
-export default async function CodePage({ params }: { params: { code: string } }) {
+export default async function CodePage(props: { params: Promise<{ code: string }> }) {
+  const params = await props.params;
   const artist = await requireArtist("/studio/codes");
   const code = normalizeCode(params.code);
   const c = code ? await getCode(artist.id, code) : null;

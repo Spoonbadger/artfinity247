@@ -9,8 +9,9 @@ import { markRewardUsed } from "@/lib/collectorRewards"
 import { reportError } from "@/lib/monitor"
 import { markScanPaid } from "@/lib/scanning.server"
 import { markCodeOrderPaid } from "@/lib/codePrints"
-import { shippingFrom } from "@/lib/checkoutSession"
-import { recordCheckoutOrder, type BulkOrder } from "@/lib/checkoutOrder"
+import { checkoutEventAction, shippingFrom } from "@/lib/checkoutSession"
+import { allLineItems, recordCheckoutOrder, type BulkOrder } from "@/lib/checkoutOrder"
+import { alertKey, raiseAlert } from "@/lib/alerts"
 
 export const dynamic = "force-dynamic"
 export const runtime = 'nodejs'
@@ -50,10 +51,17 @@ export async function POST(req: NextRequest) {
     return new Response(`Webhook error: ${(err as Error).message}`, { status: 400 })
   }
 
-  if (event.type === 'checkout.session.completed') {
+  if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded' || event.type === 'checkout.session.async_payment_failed') {
     console.log("EVENT TYPE:", event.type)
 
     const session = event.data.object as Stripe.Checkout.Session
+
+    // Paid later (a bank debit): completed comes first, still unpaid. Wait for async_payment_succeeded (lib/checkoutSession.ts).
+    const action = checkoutEventAction(event.type, session.payment_status)
+    if (action !== "fulfil") {
+      console.log("[webhook] checkout not paid", session.id, action)
+      return new Response(null, { status: 200 })
+    }
 
     // Infinity subscriptions are not print orders: /api/webhook/billing handles them (lib/billing.ts).
     if (session.mode === 'subscription') return new Response(null, { status: 200 })
@@ -98,8 +106,7 @@ export async function POST(req: NextRequest) {
       const order = await recordCheckoutOrder(prisma, session, {
         buyerEmail,
         bulk,
-        // Line items with product expanded (so product.metadata is available)
-        listLineItems: () => stripe.checkout.sessions.listLineItems(session.id, { expand: ['data.price.product'] }),
+        listLineItems: () => allLineItems(stripe, session.id),
       })
 
       // Buyer ticked "Email me when … posts new work": a confirmed follow per artist (upsert, retry-safe).
@@ -126,7 +133,8 @@ export async function POST(req: NextRequest) {
       }
 
       // 4) Work order to the print lab (lib/printer.ts). Sent once per order; never throws, so a lab
-      //    problem never fails the webhook. Failures show in /admin/orders with a Retry button.
+      //    problem never fails the webhook. Failures show in /admin/orders with a Retry button. An order holding an
+      //    oversold edition was marked held above, so it's skipped here until an admin sends it.
       if (session.payment_status === "paid") {
         const wo = await sendWorkOrder(order.id)
         if (wo.status === "failed") console.error("Work order not sent", order.id, wo.error)
@@ -135,6 +143,33 @@ export async function POST(req: NextRequest) {
       console.error('❌ Error persisting order:', err)
       await reportError(err, { area: "webhook", name: "stripe-checkout", extra: { eventId: event.id, sessionId: session.id }, adminAlert: true })
       return new Response('Order processing failed', { status: 500 })
+    }
+  }
+
+  // Refunds and chargebacks start in Stripe (the dashboard, or the buyer's bank), so the app only hears about them
+  // here. Recording a refund stays an admin's call (lib/refunds.ts decides what happens to the artist's share);
+  // this makes sure someone is told before the next payout run. The endpoint must be subscribed to these events.
+  if (event.type === "charge.refunded" || event.type === "charge.dispute.created") {
+    try {
+      const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`
+      const obj = event.data.object as Stripe.Charge | Stripe.Dispute
+      const pi = typeof obj.payment_intent === "string" ? obj.payment_intent : obj.payment_intent?.id
+      const sessions = pi ? await stripe.checkout.sessions.list({ payment_intent: pi, limit: 1 }) : null
+      const sessionId = sessions?.data[0]?.id
+      const order = sessionId ? await prisma.order.findUnique({ where: { stripeSessionId: sessionId }, select: { id: true } }) : null
+      const what = order ? `order ${order.id.slice(-6).toUpperCase()}` : "a payment that isn't a print order"
+      const link = order ? `/admin/orders/${order.id}` : "/admin/alerts"
+      if (event.type === "charge.dispute.created") {
+        const d = event.data.object
+        await raiseAlert({ kind: "chargeback", key: alertKey.chargeback(d.id), title: `Chargeback of ${usd(d.amount)} on ${what}. Answer it in Stripe, and record the refund if it's lost.`, link, severity: "urgent" })
+      } else {
+        const c = event.data.object
+        await raiseAlert({ kind: "stripe_refund", key: alertKey.stripeRefund(c.id), title: `${usd(c.amount_refunded)} refunded in Stripe on ${what}. Record it on the order so the artist's share follows.`, link })
+      }
+    } catch (err) {
+      console.error("Refund/dispute webhook failed", err)
+      await reportError(err, { area: "webhook", name: "stripe-refund", extra: { eventId: event.id }, adminAlert: true })
+      return new Response("Refund processing failed", { status: 500 })
     }
   }
 

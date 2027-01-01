@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { Brushed } from "@/components/af/Brush";
-import QRCode from "@/components/af/QRCode";
 import SplitBar from "@/components/home/SplitBar";
 import ClaimHandle from "@/components/home/ClaimHandle";
-import { PaintNumber } from "@/components/home/HowItWorks";
+import WallLabel from "@/components/home/WallLabel";
+import { CARD_ROOMS, HERO_ROOM, roomPhoto } from "@/lib/scenes/roomPhotos";
 import { getHeroData } from "@/components/home/heroData";
 import { SIZE_IN } from "@/components/art/pricing";
 import { breakdown, money, SIZE_NAME, type SizeKey } from "@/lib/earnings";
@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
+  alternates: { canonical: "/how-it-works" },
   title: "How it works",
   description: `Hang a code by your painting. Anyone who scans can buy a print, made to order and shipped free in the US. You keep ${pct(FREE_SPLIT)} of the profit.`,
 };
@@ -28,33 +29,31 @@ const daysHigh = PRINT_BUSINESS_DAYS.max + SHIP_BUSINESS_DAYS.max;
 const FAQ: [string, string][] = [
   ["Does it cost anything to sell?", `No. Free has no monthly fee. Artfinity only earns when you sell, from its share of each print's profit.`],
   ["Who sets the price?", "You do. Every print has a base price that covers printing and shipping, and you add what you like on top."],
-  ["When do I get paid?", "By the 5th of the next month, straight to your bank through Stripe. Each sale is held 14 days first, in case something goes wrong with the print."],
+  ["When do I get paid?", "We send each month's earnings by the 5th of the next month, through Stripe. Your bank usually has it about 2 business days later."],
   ["What if a print arrives damaged?", `The buyer sends a photo within ${HELP_DAYS_AFTER_DELIVERY} days of delivery and we sort it out with them. If we reprint, Artfinity pays, not you.`],
   ["Can buyers return a print?", "Not for a change of mind or the wrong size. Every print is made to order."],
   [`How do I get ${PRO.name} free?`, `Share your link. Each artist who joins, gets a piece live and prints a code or makes a sale gives you ${REFERRALS.rewardMonths} months of ${PRO.name}.`],
 ];
 
-const OVERVIEW = [
-  { title: "Hang your code", note: "Upload a photo. Print the code it makes.", color: "var(--af-sticker)" },
-  { title: "Someone scans", note: "They pick a size and pay. No app.", color: "var(--af-scan)" },
-  { title: "We print and ship", note: `Made to order. Free US shipping.`, color: "var(--af-coral)" },
-  { title: "You get paid", note: `${pct(FREE_SPLIT)} of the profit, by the 5th.`, color: "var(--af-earned)" },
-];
-
 /** `live` visuals have controls people can use (the size picker), so they stay in the accessibility tree. */
-function Step({ n, color, title, children, visual, flip = false, live = false }: { n: number; color: string; title: string; children: React.ReactNode; visual: React.ReactNode; flip?: boolean; live?: boolean }) {
+function Step({ n, title, children, visual, flip = false, live = false }: { n: number; title: string; children: React.ReactNode; visual: React.ReactNode; flip?: boolean; live?: boolean }) {
   return (
-    <li id={`step-${n}`} className="grid scroll-mt-24 items-center gap-8 md:grid-cols-2 md:gap-14">
-      <div className={cn("grid content-start gap-4", flip && "md:order-2")}>
-        <div className="flex items-center gap-3">
-          <PaintNumber n={n} color={color} />
-          <h2 className="t-feature">{title}</h2>
-        </div>
-        <div className="grid gap-3 text-[17px] leading-relaxed text-ink-2">{children}</div>
+    <li id={`step-${n}`} className="grid scroll-mt-24 items-center gap-6 md:grid-cols-[1fr_1.15fr] md:gap-14">
+      <div className={cn("grid content-start gap-3 max-md:order-2", flip && "md:order-2")}>
+        <span className="t-card num text-ink-2">Step {n}</span>
+        <h2 className="t-feature">{title}</h2>
+        <div className="grid max-w-[46ch] gap-3 text-[17px] leading-relaxed text-ink-2">{children}</div>
       </div>
-      <div className={cn("grid min-h-[300px] place-items-center rounded-2xl bg-wall p-6 sm:p-8", flip && "md:order-1")} aria-hidden={live ? undefined : true}>{visual}</div>
+      <div className={cn("grid min-h-[300px] place-items-center overflow-hidden bg-wall", flip && "md:order-1")} aria-hidden={live ? undefined : true}>{visual}</div>
     </li>
   );
+}
+
+/** A room photo with the piece hung in it, or the piece alone when this build has no room photos. */
+function RoomShot({ photo, art }: { photo: string; art: { slug: string; imageUrl: string } }) {
+  const room = roomPhoto(photo, art.slug);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={room?.src ?? art.imageUrl} srcSet={room?.srcSet} sizes="(min-width: 768px) 640px, 100vw" alt="" className="block aspect-[5/4] w-full object-cover" loading="lazy" decoding="async" />;
 }
 
 export default async function HowItWorksPage() {
@@ -63,61 +62,38 @@ export default async function HowItWorksPage() {
 
   return (
     <>
-      {/* opening: the whole loop at a glance, each step a jump link (the home page has the animated scene) */}
-      <section className="mx-auto grid max-w-[1240px] gap-10 px-4 pb-14 pt-10 sm:px-6 md:gap-14 md:pb-20 md:pt-16">
-        <div className="grid justify-items-center gap-5 text-center">
-          <h1 className="display text-[56px] sm:text-[80px] lg:text-[92px]">
-            From paint to <Brushed color="var(--af-sticker)"><span className="text-scan">print.</span></Brushed>
-          </h1>
-          <p className="max-w-[40ch] text-[19px] leading-snug text-ink-2 sm:text-[21px]">One code by your painting. Here&apos;s everything that happens after someone scans it.</p>
-        </div>
-        <ol className="grid gap-3 sm:grid-cols-2 md:grid-cols-4 md:gap-5">
-          {OVERVIEW.map((o, i) => (
-            <li key={o.title} className="relative">
-              <a href={`#step-${i + 1}`} className="group grid h-full content-start justify-items-center gap-2 rounded-2xl px-3 py-4 text-center no-underline transition hover:bg-wall">
-                <PaintNumber n={i + 1} color={o.color} />
-                <b className="text-[18px] text-ink group-hover:text-scan">{o.title}</b>
-                <span className="text-[14.5px] leading-snug text-ink-2">{o.note}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
+      <section className="mx-auto max-w-[1240px] px-4 pb-10 pt-10 sm:px-6 md:pb-14 md:pt-16">
+        <h1 className="display text-[56px] sm:text-[80px] lg:text-[92px]">
+          From paint to <Brushed color="var(--af-sticker)"><span className="text-scan">print.</span></Brushed>
+        </h1>
+        <p className="mt-5 max-w-[40ch] text-[19px] leading-snug text-ink-2 sm:text-[21px]">Put a code by your painting. Here&apos;s what happens when someone scans it.</p>
       </section>
 
       {/* the four steps */}
-      <section aria-label="The steps" className="border-t border-line">
-        <ol className="mx-auto grid max-w-[1240px] gap-16 px-4 py-16 sm:px-6 md:gap-24 md:py-24">
+      <section aria-label="The steps">
+        <ol className="mx-auto grid max-w-[1240px] gap-16 px-4 pb-16 sm:px-6 md:gap-20 md:pb-24">
           <Step
             n={1}
-            color="var(--af-sticker)"
             title="Hang your code"
             visual={
-              <div className="flex items-end gap-5">
-                {heroArt && (
-                  <div className="w-[150px] rotate-[-2deg] bg-white p-[6px] shadow-[0_16px_26px_-12px_rgba(21,22,27,.5)] ring-[4px] ring-ink sm:w-[180px]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={heroArt.imageUrl} alt="" className="aspect-[4/5] w-full object-cover" loading="lazy" />
-                  </div>
-                )}
-                <div className="relative w-[96px] rotate-[3deg] rounded-md bg-white p-2 shadow-[0_10px_22px_-6px_rgba(21,22,27,.35)] sm:w-[110px]">
-                  <span className="absolute -top-2 left-1/2 h-3.5 w-10 -translate-x-1/2 -rotate-3 bg-sticker/80" />
-                  <QRCode value={qr} dots="rounded" eyes="frame" eyeColor="#8b2a4b" />
-                  <b className="mt-1 block text-[10.5px] leading-tight">Scan to buy a print</b>
+              heroArt && (
+                <div className="relative w-full">
+                  <RoomShot photo={HERO_ROOM} art={heroArt} />
+                  <WallLabel url={qr} title={heroArt.title} artist={heroArt.artist.name} className="absolute right-[9%] top-[18%] w-[26%] sm:w-[22%]" />
                 </div>
-              </div>
+              )
             }
           >
-            <p>Upload a photo of your painting. Artfinity makes a code for it.</p>
+            <p>Scan your painting in high res, upload it and set your prices. Artfinity makes a code for it.</p>
             <p>Print the code and put it up next to the piece: in a café, a gallery, a pop-up, your own hallway.</p>
           </Step>
 
           <Step
             n={2}
-            color="var(--af-scan)"
             flip
             title="Someone scans"
             visual={
-              <div className="w-[240px] rounded-[30px] border-[7px] border-ink bg-white p-3 shadow-[0_22px_40px_-14px_rgba(21,22,27,.5)]">
+              <div className="my-8 w-[240px] rounded-[30px] border-[7px] border-ink bg-white p-3 shadow-[0_22px_40px_-14px_rgba(21,22,27,.5)]">
                 <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-line" />
                 {heroArt && (
                   <div className="flex items-center gap-2.5">
@@ -147,34 +123,22 @@ export default async function HowItWorksPage() {
 
           <Step
             n={3}
-            color="var(--af-coral)"
             title="We print and ship"
             visual={
-              <ol className="grid w-full max-w-[340px] gap-0">
-                {[
-                  { what: "Ordered", when: "Today" },
-                  { what: "Printed", when: `${PRINT_BUSINESS_DAYS.min} to ${PRINT_BUSINESS_DAYS.max} business days` },
-                  { what: "At their door", when: `${SHIP_BUSINESS_DAYS.min} to ${SHIP_BUSINESS_DAYS.max} more, free, with tracking` },
-                ].map((s, i, all) => (
-                  <li key={s.what} className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-3 pb-6 last:pb-0">
-                    {i < all.length - 1 && <span className="absolute left-[13px] top-7 h-[calc(100%-24px)] w-[2px] bg-line" />}
-                    <span className={cn("grid h-7 w-7 place-items-center rounded-full text-[13px] font-extrabold", i === all.length - 1 ? "bg-earned text-white" : "bg-white text-ink ring-[1.5px] ring-ink")}>{i + 1}</span>
-                    <span className="grid rounded-xl bg-white px-3.5 py-2.5 shadow-[0_6px_14px_-8px_rgba(21,22,27,.35)]">
-                      <b className="text-[15px]">{s.what}</b>
-                      <span className="text-[13.5px] text-ink-2">{s.when}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              heroArt && <div className="w-full"><RoomShot photo={CARD_ROOMS[0]} art={heroArt} /></div>
             }
           >
             <p>Every print is made to order and shipped free in the US. Most arrive in {daysLow} to {daysHigh} business days.</p>
+            <dl className="num grid max-w-[340px] divide-y divide-line border-y border-line text-[15px]">
+              <div className="flex justify-between gap-4 py-2"><dt>Printing</dt><dd>{PRINT_BUSINESS_DAYS.min} to {PRINT_BUSINESS_DAYS.max} business days</dd></div>
+              <div className="flex justify-between gap-4 py-2"><dt>Shipping</dt><dd>{SHIP_BUSINESS_DAYS.min} to {SHIP_BUSINESS_DAYS.max} business days</dd></div>
+            </dl>
             <p>If one arrives damaged, we sort it out with the buyer.</p>
           </Step>
 
-          <Step n={4} color="var(--af-earned)" flip live title="You get paid" visual={<div className="w-full max-w-[460px]"><SplitBar markupCents={markup.medium} /></div>}>
+          <Step n={4} flip live title="You get paid" visual={<div className="w-full max-w-[520px] p-4 sm:p-8"><SplitBar markupCents={markup.medium} /></div>}>
             <p>You keep {pct(FREE_SPLIT)} of the profit on every print: what&apos;s left after printing, shipping and the card fee.</p>
-            <p>It&apos;s paid to your bank through Stripe by the 5th of the next month.</p>
+            <p>We send it to your bank through Stripe by the 5th of the next month.</p>
           </Step>
         </ol>
       </section>

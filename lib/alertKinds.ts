@@ -26,7 +26,10 @@ export type AlertKind =
   | "social_post_failed" // an Instagram post for Artfinity's account failed (lib/social/publish.ts)
   | "social_token" // the Instagram token expired or expires within 7 days (lib/social/instagram.ts)
   | "code_print_order" // an artist paid for printed, laminated QR codes to be mailed (lib/codePrints.ts)
-  | "scan_booking"; // an artist booked a painting scan (lib/scanning.server.ts)
+  | "scan_booking" // an artist booked a painting scan (lib/scanning.server.ts)
+  | "edition_oversold" // a limited edition sold past its size; the buyer paid and needs a refund (urgent, lib/checkoutOrder.ts)
+  | "stripe_refund" // a refund was made in Stripe: record it on the order so the artist's share follows (app/api/webhook)
+  | "chargeback"; // a buyer disputed a payment with their bank (urgent, app/api/webhook)
 
 /** urgent: "always" = every alert of this kind is urgent; "sometimes" = some are (DMCA among reports). */
 type KindMeta = { kind: AlertKind; label: string; plural: string; queue: string; money?: boolean; urgent?: "always" | "sometimes"; defaultPref: NotifyPref };
@@ -52,6 +55,9 @@ export const ALERT_KINDS: KindMeta[] = [
   { kind: "social_post_failed", label: "Instagram posts that failed", plural: "failed Instagram posts", queue: "/admin/social#queue", defaultPref: "digest" },
   { kind: "social_token", label: "Instagram token expiring or expired", plural: "Instagram token warnings", queue: "/admin/social/setup", urgent: "sometimes", defaultPref: "instant" },
   { kind: "code_print_order", label: "New code print orders", plural: "code print orders to print", queue: "/admin/code-orders?status=paid", defaultPref: "instant" },
+  { kind: "edition_oversold", label: "Limited editions sold past their size", plural: "oversold editions to refund", queue: "/admin/orders?month=all", money: true, urgent: "always", defaultPref: "instant" },
+  { kind: "chargeback", label: "Chargebacks (payment disputes)", plural: "chargebacks", queue: "/admin/orders?month=all", money: true, urgent: "always", defaultPref: "instant" },
+  { kind: "stripe_refund", label: "Refunds made in Stripe to record", plural: "Stripe refunds to record", queue: "/admin/orders?month=all", money: true, defaultPref: "instant" },
   { kind: "scan_booking", label: "Painting scan bookings", plural: "scan bookings", queue: "/admin/scanning", defaultPref: "instant" },
 ];
 

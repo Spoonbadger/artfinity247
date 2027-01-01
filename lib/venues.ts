@@ -392,7 +392,7 @@ export async function hangingAt(venueId: string) {
     ? await prisma.artwork.findMany({
         where: { id: { in: ids }, ...PUBLIC_ART },
         select: {
-          id: true, slug: true, title: true, imageUrl: true, sensitive: true, markupSmall: true, markupMedium: true, createdAt: true, editionSize: true,
+          id: true, slug: true, title: true, imageUrl: true, sensitive: true, markupSmall: true, markupMedium: true, createdAt: true, editionSize: true, aiUse: true,
           artist: { select: { name: true, artist_name: true, slug: true, city: true, state: true, citySlug: true } },
         },
       })

@@ -14,15 +14,19 @@ type Key = keyof Account;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Private legal details: never shown on the public page. */
-export default function AccountDetails({ initial }: { initial: Account }) {
+export default function AccountDetails({ initial, hasPassword }: { initial: Account; hasPassword: boolean }) {
   const router = useRouter();
   const { refreshUser } = useUser();
   const [saved, setSaved] = useState(initial);
   const [a, setA] = useState(initial);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<{ msg: string; field?: Key } | null>(null);
+  const [error, setError] = useState<{ msg: string; field?: Key | "current_password" } | null>(null);
   const changed = (Object.keys(a) as Key[]).filter((k) => a[k].trim() !== saved[k]);
   const dirty = changed.length > 0;
+  // Changing the email asks for the current password. (Asked for too when one was set since this page loaded.)
+  const [password, setPassword] = useState("");
+  const [askPassword, setAskPassword] = useState(hasPassword);
+  const emailChanged = a.email.trim().toLowerCase() !== saved.email.toLowerCase();
 
   function set(k: Key, v: string) {
     setA((x) => ({ ...x, [k]: v }));
@@ -35,10 +39,12 @@ export default function AccountDetails({ initial }: { initial: Account }) {
     if (!a.first_name.trim()) return setError({ msg: "Add your first name.", field: "first_name" });
     if (!a.last_name.trim()) return setError({ msg: "Add your last name.", field: "last_name" });
     if (!EMAIL_RE.test(a.email.trim())) return setError({ msg: "Enter a real email.", field: "email" });
+    if (emailChanged && askPassword && !password) return setError({ msg: "Enter your current password to change your email.", field: "current_password" });
     setSaving(true);
     try {
-      const body: Partial<Account> = {};
+      const body: Partial<Account> & { current_password?: string } = {};
       for (const k of changed) body[k] = a[k].trim();
+      if (emailChanged && password) body.current_password = password;
       const res = await fetch("/api/studio/account", {
         method: "PATCH",
         credentials: "include",
@@ -46,6 +52,7 @@ export default function AccountDetails({ initial }: { initial: Account }) {
         body: JSON.stringify(body),
       });
       const d = await res.json().catch(() => ({}));
+      if (d.code === "password_required") setAskPassword(true);
       if (!res.ok) return setError({ msg: d.error || "Could not save. Try again.", field: d.field });
       const next: Account = {
         first_name: d.account.first_name ?? "",
@@ -56,6 +63,7 @@ export default function AccountDetails({ initial }: { initial: Account }) {
       };
       setA(next);
       setSaved(next);
+      setPassword("");
       if (body.email && !d.emailVerified) {
         toast.success("Saved. Confirm your new email", { description: `We sent a link to ${next.email}. Payouts and newsletters wait until you click it.`, duration: 8000 });
       } else toast.success("Account details saved");
@@ -97,6 +105,20 @@ export default function AccountDetails({ initial }: { initial: Account }) {
           {field("last_name", "Legal last name", { autoComplete: "family-name", maxLength: 60, required: true })}
         </div>
         {field("email", "Email", { type: "email", inputMode: "email", autoComplete: "email", autoCapitalize: "none", spellCheck: false, maxLength: 254, required: true, onBlur: (e) => { const m = e.target.value.trim() ? checks.email(e.target.value) : null; if (m) setError({ msg: m, field: "email" }); } })}
+        {emailChanged && askPassword && (
+          <label className={"af-field" + (error?.field === "current_password" ? " !border-coral" : "")}>
+            <span className="label">Current password, to change your email</span>
+            <input
+              type="password"
+              name="current_password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => { setPassword(e.target.value); if (error?.field === "current_password") setError(null); }}
+              aria-invalid={error?.field === "current_password" || undefined}
+              aria-describedby={error?.field === "current_password" ? "acct-err" : undefined}
+            />
+          </label>
+        )}
         {/* No phone field: Artfinity contacts people by email only. A phone already on file is kept, not shown. */}
         <div className="grid gap-3 sm:max-w-[200px]">
           {field("state", "State", { autoComplete: "address-level1", autoCapitalize: "characters", maxLength: 40, placeholder: "NY", onBlur: (e) => { const c = stateCode(e.target.value); if (c && c !== a.state) set("state", c); } })}

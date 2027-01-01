@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 import { activeUserGuard } from "@/lib/auth";
+import { isOwnUpload } from "@/lib/storage";
 
 export const dynamic = "force-dynamic"
 
@@ -13,6 +14,7 @@ export async function POST(req: NextRequest) {
 
     const { imageUrl } = await req.json();
     if (!imageUrl) return NextResponse.json({ error: "The photo didn't upload. Try another one.", code: "invalid_input" }, { status: 400 });
+    if (!isOwnUpload(imageUrl, user)) return NextResponse.json({ error: "Upload the photo here first, then save it.", code: "invalid_input" }, { status: 400 });
 
     const artist = await prisma.artist.update({
       where: { id: String(artistId) },

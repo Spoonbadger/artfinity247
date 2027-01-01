@@ -49,7 +49,7 @@ function Slider({ label, value, min, max, unit, onChange }: { label: string; val
 export default function BackgroundControl({ value, pieces, title, onChange }: { value: CollectionBackground; pieces: Piece[]; title: string; onChange: (bg: CollectionBackground) => void }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const sent = useRef(value);
 
   // The saved value can change underneath (e.g. its painting was taken out of the collection).

@@ -8,14 +8,16 @@ import { HELP_SECTIONS, articleHref, articlesIn, sectionById } from "@/content/h
 export const dynamicParams = false;
 export const generateStaticParams = () => HELP_SECTIONS.map((s) => ({ section: s.id }));
 
-export function generateMetadata({ params }: { params: { section: string } }): Metadata {
+export async function generateMetadata(props: { params: Promise<{ section: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const s = sectionById(params.section);
   if (!s) return {};
   return { title: `${s.title} · Help`, description: s.blurb, alternates: { canonical: `/help/${s.id}` } };
 }
 
 
-export default function HelpSectionPage({ params }: { params: { section: string } }) {
+export default async function HelpSectionPage(props: { params: Promise<{ section: string }> }) {
+  const params = await props.params;
   const s = sectionById(params.section);
   if (!s) notFound();
   const items = articlesIn(s.id);

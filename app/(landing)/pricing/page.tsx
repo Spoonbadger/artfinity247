@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { Brushed, BrushStroke } from "@/components/af/Brush";
+import { Brushed } from "@/components/af/Brush";
 import { PUBLIC_ART, displayName } from "@/components/browse/data";
 import ProCalculator from "@/components/pro/ProCalculator";
 import StartInfinityButton from "@/components/pro/StartInfinityButton";
@@ -16,11 +16,13 @@ import { calcItemProfitCents } from "@/lib/revenue";
 import { money } from "@/lib/earnings";
 import { getSales } from "@/app/studio/_lib/data";
 import { FREE_SPLIT, PRO, REFERRALS, dollars, pct, planFeatures, proPrice, proYearlyPrice, yearlySavingsCents, type Feature } from "@/lib/plans";
+import { FEATURED_OK } from "@/lib/aiUse";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
+  alternates: { canonical: "/pricing" },
   title: "Pricing",
-  description: `Free to sell, ${pct(FREE_SPLIT)} of profit. Infinity is ${proPrice()} a month or ${proYearlyPrice()} a year: ${pct(PRO.split)} of profit, auto videos and automations.`,
+  description: `Free to sell, ${pct(FREE_SPLIT)} of profit. Infinity is ${proPrice()} a month or ${proYearlyPrice()} a year: ${pct(PRO.split)} of profit and auto videos.`,
 };
 
 function Tick({ dark = false }: { dark?: boolean }) {
@@ -84,7 +86,7 @@ async function myNumbers() {
 export default async function PricingPage() {
   const [art, mine] = await Promise.all([
     prisma.artwork.findMany({
-      where: { ...PUBLIC_ART, sensitive: { isEmpty: true } },
+      where: { ...PUBLIC_ART, ...FEATURED_OK, sensitive: { isEmpty: true } },
       orderBy: { createdAt: "desc" },
       take: 3,
       select: { slug: true, title: true, imageUrl: true, markupSmall: true, artist: { select: { slug: true, name: true, artist_name: true } } },
@@ -115,7 +117,7 @@ export default async function PricingPage() {
                 key={a.slug}
                 src={a.imageUrl}
                 alt=""
-                className={`rounded-[3px] border-[6px] border-white object-cover shadow-[0_6px_18px_rgba(21,22,27,.22)] ${["h-40 w-32 -rotate-2", "h-56 w-40", "h-44 w-36 rotate-2"][i]}`}
+                className={`object-cover ${["h-40 w-32", "h-56 w-40", "h-44 w-36"][i]}`}
               />
             ))}
           </div>
@@ -145,10 +147,9 @@ export default async function PricingPage() {
           </div>
 
           <div className="relative grid content-start gap-5 overflow-hidden rounded-2xl border-[1.5px] border-ink bg-ink p-5 text-white sm:p-7 md:row-span-4 md:grid-rows-subgrid">
-            <BrushStroke className="pointer-events-none absolute -right-10 -top-1 h-10 w-64 rotate-[-4deg]" color="var(--af-sticker)" />
             <div className="relative grid content-start gap-1">
               <h2 className="t-card !text-white">Infinity plan</h2>
-              <p className="t-muted !text-white/75">{pct(PRO.split)} of profit, plus auto videos and automations.</p>
+              <p className="t-muted !text-white/75">{pct(PRO.split)} of the profit, plus auto videos.</p>
             </div>
             <div className="relative grid content-start gap-4">
               <BillingToggle dark className="md:hidden" />

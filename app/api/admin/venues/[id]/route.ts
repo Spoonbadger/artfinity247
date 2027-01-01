@@ -8,7 +8,8 @@ import { parseVenue } from "../_lib";
 
 export const dynamic = "force-dynamic";
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, denied } = await adminRoleGuard("accounts");
   if (denied) return denied;
   const before = await prisma.venue.findUnique({ where: { id: params.id } });

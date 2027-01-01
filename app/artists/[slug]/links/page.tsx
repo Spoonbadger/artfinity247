@@ -11,13 +11,14 @@ import { getUserFromCookie } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 const SITE = process.env.NEXT_PUBLIC_APP_URL || "https://theartfinity.com";
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#15161b" };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const d = await getLinksPage(params.slug);
   if (!d) return { title: "Artist not found" };
   const description = d.bio ? d.bio.split(/(?<=[.!?])\s/)[0] : `Links and prints from ${d.name}.`;
@@ -42,7 +43,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function LinksRoute({ params }: Props) {
+export default async function LinksRoute(props: Props) {
+  const params = await props.params;
   const data = await getLinksPage(params.slug);
   if (!data) notFound();
   const [artist, user] = await Promise.all([

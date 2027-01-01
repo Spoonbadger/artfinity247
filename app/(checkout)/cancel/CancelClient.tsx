@@ -11,6 +11,9 @@ export default function CancelClient() {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const n = cartItems.reduce((s, ci) => s + (ci.quantity || 1), 0);
+  // Buy on a painting's page adds it to the cart last: the quiet link goes back to that painting, not the whole catalogue.
+  const last = cartItems[cartItems.length - 1]?.product as { handle?: string; slug?: string } | undefined;
+  const back = last?.handle && last.slug ? `/@${last.handle}/art/${last.slug}` : "/art";
   return (
     <div className="mx-auto grid max-w-md justify-items-center gap-4 px-4 py-16 text-center md:py-24">
       <title>Nothing was charged · Artfinity</title>
@@ -18,7 +21,7 @@ export default function CancelClient() {
       <h1 className="t-page">Nothing was charged</h1>
       <p className={`t-body text-ink-2 ${ready ? "" : "invisible"}`}>{n ? `Your cart is saved: ${n} ${n === 1 ? "print" : "prints"}.` : "You can pick up where you left off any time."}</p>
       <Link href={n ? "/checkout" : "/art"} className={`btn btn-blue ${ready ? "" : "invisible"}`}>{n ? "Back to checkout" : "Browse art"}</Link>
-      {n > 0 && <Link href="/art" className="t-small font-semibold underline underline-offset-2 hover:text-ink">Keep looking</Link>}
+      {n > 0 && <Link href={back} className="t-small font-semibold underline underline-offset-2 hover:text-ink">{back === "/art" ? "Keep looking" : "Back to the painting"}</Link>}
     </div>
   );
 }

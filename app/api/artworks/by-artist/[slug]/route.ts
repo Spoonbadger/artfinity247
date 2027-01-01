@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse} from 'next/server'
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_ARTWORK, pageParams } from "@/lib/publicArtwork";
 
 export const dynamic = "force-dynamic"
 export const dynamicParams = true
 
-export async function GET(
-    req: NextRequest,
-    { params }: { params: { slug: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+    const params = await props.params;
     const { slug } = params
 
     const artist = await prisma.artist.findUnique({
@@ -16,9 +15,7 @@ export async function GET(
     })
 
     const { searchParams } = new URL(req.url)
-    const page = parseInt(req.nextUrl.searchParams.get('page') || '1')
-    const limit = parseInt(req.nextUrl.searchParams.get('limit') || '12')
-    const skip = (page -1) * limit
+    const { limit, skip } = pageParams(searchParams)
 
     if (!artist || artist.closedAt || artist.suspendedAt) return new NextResponse('Artist not found', { status: 404 })
 
@@ -28,8 +25,9 @@ export async function GET(
             orderBy: { createdAt: 'desc'},
             skip,
             take: limit,
+            select: PUBLIC_ARTWORK,
         }),
-        prisma.artwork.count({ where: { artistId: artist.id }})
+        prisma.artwork.count({ where: { artistId: artist.id, status: "APPROVED" }})
     ])
 
     return NextResponse.json({ artworks, total })

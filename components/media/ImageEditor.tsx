@@ -454,7 +454,7 @@ export default function ImageEditor({ source, sourceSize, initial, previous, ori
           <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden="true" />
           {!img && !loadError && <span className="absolute inset-0 grid place-items-center text-white/80"><Loader2 className="h-7 w-7 animate-spin" aria-label="Loading photo" /></span>}
           {loadError && (
-            <div className="absolute inset-x-4 top-1/2 -translate-y-1/2">
+            <div className="absolute inset-x-4 top-1/2 mx-auto max-w-[440px] -translate-y-1/2 rounded-xl bg-white text-ink">
               <Problem tone="error" title="We couldn't open this photo." fix={{ label: "Close", onClick: cancel }}>Close and try again, or upload it again.</Problem>
             </div>
           )}

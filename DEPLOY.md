@@ -175,7 +175,17 @@ The first production deploy creates every table. It does **not** add the demo da
 UPDATE "Artist" SET role = 'ADMIN', "adminRole" = 'owner' WHERE email = 'you@example.com';
 ```
 
-Log out and back in: you now have /admin. Invite the rest of the team from /admin/team.
+Log out and back in: you now have /admin. Turn on **Settings → Two-step login** first, then invite the rest of the team
+from /admin/team.
+
+**Locked out of two-step login?** Use a recovery code, or have another owner press "Reset two-step login" on
+/admin/team. If you're the only owner and have neither, run this in the SQL Editor, then set it up again:
+
+```sql
+UPDATE "Artist" SET "totpSecret" = NULL, "totpEnabledAt" = NULL, "totpLastStep" = NULL, "totpRecovery" = '{}' WHERE email = 'you@example.com';
+```
+
+Changing `JWT_SECRET` makes app codes stop working (the app secret is encrypted with it). Recovery codes still work.
 
 ### Later cleanup: Venmo columns
 
@@ -245,7 +255,7 @@ the matching variable.
 
 | URL | Listen to | Events | Secret goes in |
 | --- | --- | --- | --- |
-| `https://theartfinity.com/api/webhook` | Your account | `checkout.session.completed` | `STRIPE_WEBHOOK_SECRET` |
+| `https://theartfinity.com/api/webhook` | Your account | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `charge.dispute.created` | `STRIPE_WEBHOOK_SECRET` |
 | `https://theartfinity.com/api/webhook/connect` | **Connected accounts** | `account.updated`, `account.application.deauthorized` | `STRIPE_CONNECT_WEBHOOK_SECRET` |
 | `https://theartfinity.com/api/webhook/billing` | Your account | `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed` | `STRIPE_BILLING_WEBHOOK_SECRET` |
 

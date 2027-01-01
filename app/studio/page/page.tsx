@@ -49,6 +49,7 @@ export default async function MyPageEditor() {
                 phone: acct?.phone || "",
                 state: acct?.state || "",
               }}
+              hasPassword={methods.hasPassword}
             />
             <ConnectedAccounts available={enabledProviders()} initial={methods} />
           </>

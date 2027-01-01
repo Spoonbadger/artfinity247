@@ -3,6 +3,7 @@
 //
 // Buyers have no account, so the "Problem with your print?" link carries a signature of `help:<orderId>`
 // (HMAC, same secret and approach as review links in lib/reviews.ts). Anyone holding it can ask about that order only.
+import { ADMIN_TO } from "@/lib/adminNotify";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { resend } from "@/lib/resend";
@@ -14,15 +15,15 @@ import { sendWorkOrder } from "@/lib/printer";
 import { alertKey, raiseAlert, resolveAlert } from "@/lib/alerts";
 import { reprintAlert } from "@/lib/alertBuilders";
 import { logAdminAction } from "@/lib/audit";
+import { activeRefunds } from "@/lib/refunds";
 import {
   MAX_NOTE, MAX_PHOTOS, REPRINT_DIRECTION, REPRINT_KIND, REPRINT_PAYMENT, helpState, isReprintReason, parseReprintBody,
-  reasonLabel, statusOf, statusSubject, type ReprintBody, type ReprintStatus,
+  reasonLabel, refundBlocker, statusOf, statusSubject, type ReprintBody, type ReprintStatus,
 } from "@/lib/reprintFormat";
 
 const SECRET = process.env.SCAN_SIGNING_SECRET || process.env.JWT_SECRET || "";
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://theartfinity.com").replace(/\/$/, "");
 const FROM = "Artfinity <notifications@theartfinity.com>";
-const ADMIN_TO = "craig@theartfinity.com";
 
 // ---------- Signing ----------
 
@@ -216,11 +217,18 @@ export async function decideRequest(id: string, action: Decision, note: string) 
   const orig = await prisma.order.findUnique({
     where: { id: row.orderId },
     select: {
-      id: true, email: true, currency: true, shippingName: true, shippingAddress: true,
+      id: true, kind: true, paymentStatus: true, email: true, currency: true, shippingName: true, shippingAddress: true,
       items: { select: { id: true, artworkId: true, slug: true, size: true, frameChosen: true, frameColor: true, quantity: true, title: true, artistName: true, imageUrl: true, editionNumber: true } },
     },
   });
   if (!orig) throw new ReprintError("The original order is gone.", 404);
+
+  // The email says the money is on its way, so the refund must be recorded on the order first.
+  if (action === "refund") {
+    const asked = new Set(row.body.items.map((i) => i.id));
+    const blocker = refundBlocker(orig, orig.items.filter((i) => asked.has(i.id)), await activeRefunds([orig.id]));
+    if (blocker) throw new ReprintError(blocker, 409);
+  }
 
   const status: ReprintStatus = action === "approve" ? "approved" : action === "refund" ? "refunded" : "declined";
   const now = new Date();

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import SensitiveImage from "@/components/site/SensitiveImage";
+import { artImage } from "@/lib/artImage";
 import { money } from "@/lib/earnings";
 import { cn } from "@/lib/utils";
 import { artistPath, artPath } from "@/lib/urls";
@@ -8,6 +9,7 @@ import type { CardArt } from "./data";
 import { InlineBadges } from "@/components/artist/TrustBlock";
 import { getTrustBySlug, type Trust } from "@/lib/artistTrust";
 import EditionBadge from "@/components/art/EditionBadge";
+import AiBadge, { AI_CORNER } from "@/components/art/AiBadge";
 import { editionsFor } from "@/lib/editions";
 import type { Edition } from "@/lib/editionFormat";
 import WishlistHeart from "@/components/collector/WishlistHeart";
@@ -20,7 +22,8 @@ export function HungArt({ src, alt, sensitive, priority = false }: { src: string
     <div className="grid h-full w-full place-items-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={src}
+        {...artImage(src)}
+        sizes="(min-width: 1024px) 290px, 46vw"
         alt={alt}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
@@ -36,7 +39,8 @@ function NaturalArt({ src, alt, sensitive, priority = false }: { src: string; al
   const picture = (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={src}
+      {...artImage(src)}
+      sizes="(min-width: 1024px) 290px, 46vw"
       alt={alt}
       loading={priority ? "eager" : "lazy"}
       decoding="async"
@@ -55,11 +59,13 @@ export default function ArtCard({ art, className, priority = false, showPrice = 
         <Link href={artPath(art.artist.slug, art.slug)} className="relative block overflow-hidden rounded-md bg-wall" aria-label={`${art.title} by ${art.artist.name}`}>
           <NaturalArt src={art.imageUrl} alt={art.title} sensitive={art.sensitive} priority={priority} />
           <EditionBadge edition={edition} compact className="absolute left-2 top-2" />
+          <AiBadge aiUse={art.aiUse} compact className={AI_CORNER} />
         </Link>
       ) : (
         <Link href={artPath(art.artist.slug, art.slug)} className="relative block aspect-[4/5] overflow-hidden rounded-md bg-wall" aria-label={`${art.title} by ${art.artist.name}`}>
           <HungArt src={art.imageUrl} alt={art.title} sensitive={art.sensitive} priority={priority} />
           <EditionBadge edition={edition} compact className="absolute left-2 top-2" />
+          <AiBadge aiUse={art.aiUse} compact className={AI_CORNER} />
         </Link>
       )}
       <WishlistHeart artworkId={art.id} title={art.title} className="absolute right-2 top-2" />
@@ -85,8 +91,9 @@ export async function ArtGrid({ art, className }: { art: CardArt[]; className?: 
   ]);
   // Masonry: each piece at its own shape. Phones start in two columns and desktops in four; the browser
   // corrects the guess for tablets before the first paint.
-  const ua = headers().get("user-agent") || "";
-  const phone = headers().get("sec-ch-ua-mobile") === "?1" || /Mobi|Android|iPhone|iPod/i.test(ua);
+  const h = await headers();
+  const ua = h.get("user-agent") || "";
+  const phone = h.get("sec-ch-ua-mobile") === "?1" || /Mobi|Android|iPhone|iPod/i.test(ua);
   return (
     <Masonry initialCols={phone ? 2 : 4} className={className}>
       {art.map((a, i) => <ArtCard key={a.id} art={a} priority={i < 4} trust={trust.get(a.artist.slug)} edition={editions.get(a.id)} natural />)}

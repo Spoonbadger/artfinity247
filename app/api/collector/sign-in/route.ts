@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { collectorEmailSchema, knownBuyer, safeNext, sendSignInLink } from "@/lib/collector";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ const SAVED = "Check your email. Tap the link and it's saved to your collection.
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!rateLimit(`collector-signin:${ip}`, 8, 15 * 60_000)) {
+  if (!(await rateLimitAsync(`collector-signin:${ip}`, 8, 15 * 60_000))) {
     return NextResponse.json({ error: "Too many tries. Give it a few minutes." }, { status: 429 });
   }
   const raw = await req.json().catch(() => null);
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   // Bots fill the hidden field: pretend it worked.
   if (website?.trim()) return NextResponse.json({ ok: true, message });
   // Same address: at most 3 links per 15 minutes (quietly, same answer).
-  if (!rateLimit(`collector-signin-mail:${email}`, 3, 15 * 60_000)) return NextResponse.json({ ok: true, message });
+  if (!(await rateLimitAsync(`collector-signin-mail:${email}`, 3, 15 * 60_000))) return NextResponse.json({ ok: true, message });
 
   try {
     if (save) {

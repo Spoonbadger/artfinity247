@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { resend } from "@/lib/resend";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { artUrl } from "@/lib/urls";
 import { getUserFromCookie } from "@/lib/auth";
 import { raiseAlert } from "@/lib/alerts";
@@ -50,7 +50,7 @@ function slugFromUrl(u: string) {
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   // 5 reports per IP per 10 minutes.
-  if (!rateLimit(`report:${ip}`, 5, 10 * 60_000)) {
+  if (!(await rateLimitAsync(`report:${ip}`, 5, 10 * 60_000))) {
     return NextResponse.json({ ok: false, error: "Too many reports from here. Try again in a few minutes." }, { status: 429 });
   }
 

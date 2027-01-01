@@ -18,6 +18,8 @@ import { deliveryRange } from "@/lib/delivery";
 import { getReviews } from "@/lib/reviews";
 import { galleryRooms, imageFacts } from "@/lib/artGallery";
 import { paint, parseTheme } from "@/components/artist/theme";
+import PieceComing from "@/components/art/PieceComing";
+import { productJsonLd } from "@/lib/productJsonLd";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +27,7 @@ export const dynamic = "force-dynamic";
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ffffff" };
 
 // Served at /@handle/art/<slug> (rewrite in next.config.mjs). params.slug is the handle, params.art the artwork slug.
-type Props = { params: { slug: string; art: string }; searchParams: Record<string, string | string[] | undefined> };
+type Props = { params: Promise<{ slug: string; art: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const artSelect = {
   id: true,
@@ -51,9 +53,10 @@ async function loadArt(rawSlug: string) {
   return prisma.artwork.findUnique({ where: { slug }, select: artSelect });
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const art = await loadArt(params.art).catch(() => null);
-  if (!art || art.status !== "APPROVED" || art.artist.closedAt || art.artist.suspendedAt) return { title: "Artwork" };
+  if (!art || art.status !== "APPROVED" || art.artist.closedAt || art.artist.suspendedAt) return { title: "Artwork", robots: { index: false } };
   const name = art.artist.artist_name || art.artist.name;
   const url = artPath(art.artist.slug, art.slug!);
   const description = `Buy a print of ${art.title} by ${name}. Free US shipping, made to order.`;
@@ -68,13 +71,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ArtPage({ params, searchParams }: Props) {
+export default async function ArtPage(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   // A printed code's ?off= counts when signed; old unsigned cards get up to 10% for a while (lib/scanSign.ts).
   const offRaw = parseDiscount(searchParams.off);
   const scan = scanDiscount(decodeURIComponent(params.art), offRaw, parseVenue(searchParams.at), searchParams.s);
   const scanPct = scan.pct;
   const [art, user] = await Promise.all([loadArt(params.art), getUserFromCookie()]);
   const isOwner = !!user && !!art && (user.id === art.artistId || user.role === "ADMIN");
+  // Someone scanned a brand-new code before we checked the piece: say it is coming, not that it is gone.
+  if (art && art.status === "PENDING" && !isOwner && !art.artist.closedAt && !art.artist.suspendedAt) return <PieceComing artist={{ name: art.artist.artist_name || art.artist.name, slug: art.artist.slug }} />;
   // Buyers only see approved work; the artist and admins can preview anything.
   if (!art || (art.status !== "APPROVED" && !isOwner)) notFound();
   // A suspended or closed artist's page is offline (admins can still look).
@@ -84,7 +91,7 @@ export default async function ArtPage({ params, searchParams }: Props) {
 
   // Short link (?c=K7P2 from /q/K7P2): venue and discount come from the code's DB record, so they're trusted.
   // An artist-page code scanned earlier (cookie) still counts on that artist's other pieces.
-  const qr = await codeForArt(searchParams.c, cookies().get(CODE_COOKIE)?.value, art);
+  const qr = await codeForArt(searchParams.c, (await cookies()).get(CODE_COOKIE)?.value, art);
   // The line follows the code's Place: its name while open, nothing once it has closed or ended.
   const venue = qr ? scanVenue(qr) : parseVenue(searchParams.at);
   const partner = qr ? (qr.place ? (venue ? qr.place.venue : null) : qr.venuePartner) : null;
@@ -124,6 +131,17 @@ export default async function ArtPage({ params, searchParams }: Props) {
         }}
       />
       <ViewBeacon artistId={a.id} artworkId={art.id} />
+      {art.status === "APPROVED" && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: productJsonLd({
+            title: art.title, artist: a.artist_name || a.name, url: artPath(a.slug, art.slug!), imageUrl: art.imageUrl,
+            prices: PRINT_SIZES.filter((sz) => !art.printableSizes?.length || art.printableSizes.includes(sz)).map((sz) => priceFor(art, sz).list),
+            soldOut: !!edition?.soldOut,
+            reviews: pieceReviews.summary,
+          }) }}
+        />
+      )}
     <ScanView
       art={{
         id: art.id,

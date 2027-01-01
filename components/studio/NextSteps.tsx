@@ -61,16 +61,18 @@ export default function NextSteps({ hasProfile, hasArt, hasSold, stripe = "ready
   const steps: Step[] = [
     { key: "upload", label: "Upload your first piece", done: hasArt, href: "/studio/art/new", act: "Upload" },
     { key: "profile", label: "Add a photo and bio", done: hasProfile, href: "/studio/page", act: "Add" },
-    { key: "sale", label: "Hang a code and make a sale", done: hasSold, href: "/studio/qr", act: "Print" },
+    { key: "sale", label: "Hang a code and make a sale", done: hasSold, href: "/studio/print", act: "Print" },
     { key: "share", label: "Share your page", done: shared, act: copied ? "Copied" : "Copy link", onClick: copyLink },
     // Optional: shown as a small suggestion under the list, never as the first step, and it can be skipped.
     { key: "event", label: "Add your next event", done: hasEvent, href: "/studio/events", act: "Add", optional: true },
   ];
   // Only shown while missing, so it reads as a warning rather than a chore.
-  // Before the first upload, uploading comes first; after that, getting paid does.
+  // It leads once there's money waiting (a sale, or a setup left half done). Until then it sits after printing a
+  // code: sign-up says "we'll ask where to send money after your first sale", and a code on show is what earns it.
   // The button posts straight to the Connect action on Money (Stripe onboarding, or a test account in test mode).
   if (stripe !== "ready") {
-    steps.splice(hasArt ? 0 : 1, 0, stripe === "pending"
+    const first = hasSold || stripe === "pending";
+    steps.splice(first ? 0 : steps.findIndex((s) => s.key === "sale") + 1, 0, stripe === "pending"
       ? { key: "stripe", label: "Finish Stripe setup so we can pay you", done: false, post: "/api/studio/stripe/connect", act: "Finish" }
       : { key: "stripe", label: "Connect Stripe so we can pay you", done: false, post: "/api/studio/stripe/connect", act: "Connect" });
   }

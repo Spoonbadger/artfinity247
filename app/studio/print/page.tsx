@@ -15,7 +15,10 @@ import { requireArtist, displayName } from "../_lib/data";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Print codes" };
 
-export default async function PrintCodesPage({ searchParams }: { searchParams: PresetParams & { paid?: string; session_id?: string; canceled?: string } }) {
+export default async function PrintCodesPage(
+  props: { searchParams: Promise<PresetParams & { paid?: string; session_id?: string; canceled?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/print");
 
   // Back from Stripe: confirm the payment now in case the webhook hasn't arrived yet.
@@ -33,6 +36,9 @@ export default async function PrintCodesPage({ searchParams }: { searchParams: P
       : null,
   ]);
 
+  // One piece and nothing asked for: tick it, there is nothing to choose.
+  const ticked = pieces.length === 1 && !Object.keys(preset).length ? { [pieces[0].id]: {} } : preset;
+
   const address: ShipAddress = lastOrder
     ? { name: lastOrder.shipName, line1: lastOrder.shipLine1, line2: lastOrder.shipLine2 || "", city: lastOrder.shipCity, state: lastOrder.shipState, zip: lastOrder.shipZip }
     : { name: displayName(artist), line1: "", line2: "", city: artist.city || "", state: (await prisma.artist.findUnique({ where: { id: artist.id }, select: { state: true } }))?.state || "", zip: "" };
@@ -48,7 +54,7 @@ export default async function PrintCodesPage({ searchParams }: { searchParams: P
       {back && searchParams.canceled && <PaymentReturn kind="canceled" message="Nothing was charged" description="Your pieces are still ticked below." strip={["canceled"]} />}
       <PrintCodes
         pieces={pieces}
-        preset={preset}
+        preset={ticked}
         pro={pro}
         note={note}
         mail={{ pricing: prices, infinity, address, testMode: !process.env.STRIPE_SECRET_KEY }}

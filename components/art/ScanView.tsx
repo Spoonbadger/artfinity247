@@ -103,11 +103,11 @@ export default function ScanView({
   const closest = useMemo(() => (original ? closestSize(original, sizes) : null), [original, sizes]);
   const [size, setSize] = useState<PrintSize>(() => (sizes.includes("medium") ? "medium" : sizes[0]));
   const [frame, setFrame] = useState<FrameColor | null>(null);
-  // Start from the size and frame this buyer picked last time (when this piece comes in that size).
+  // Start from the size this buyer picked last time (when this piece comes in it). Never the frame: it can triple the
+  // price, so it's always their pick on this piece.
   useEffect(() => {
-    const last = recall<{ size?: PrintSize; frame?: FrameColor | null }>("print-format");
+    const last = recall<{ size?: PrintSize }>("print-format");
     if (last?.size && sizes.includes(last.size)) setSize(last.size);
-    if (last && last.frame !== undefined && (last.frame === null || FRAME_COLORS.some((f) => f.key === last.frame))) setFrame(last.frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // The phone buy bar grows when the arrival line wraps (375px wide), so measure it: the cookie notice docks on top
@@ -168,7 +168,7 @@ export default function ScanView({
   });
 
   const onAdd = () => {
-    remember("print-format", { size, frame });
+    remember("print-format", { size });
     addToCart(product(), 1);
     toast.success("Added to cart", { action: { label: "View cart", onClick: () => router.push("/cart") } });
   };
@@ -176,7 +176,7 @@ export default function ScanView({
   const onBuy = async () => {
     if (busy) return;
     const p = product();
-    remember("print-format", { size, frame });
+    remember("print-format", { size });
     // kept in the cart in case they back out of payment
     if (!cartItems.some((ci) => cartKey(ci.product) === cartKey(p))) addToCart(p, 1);
     setBusy(true);
@@ -190,6 +190,14 @@ export default function ScanView({
         // Limited edition ran out
         const { error } = await res.json().catch(() => ({ error: "" }));
         toast.error(error || "Sold out.");
+        setBusy(false);
+        router.refresh();
+        return;
+      }
+      if (res.status === 400) {
+        // The server's own reason (a size that's no longer printable, a piece taken down), not a generic failure.
+        const { error } = await res.json().catch(() => ({ error: "" }));
+        toast.error(error && error !== "Bad request" ? error : "Checkout didn't open. It's in your cart, try from there.");
         setBusy(false);
         router.refresh();
         return;
@@ -316,7 +324,7 @@ export default function ScanView({
             </div>
             <p id="size-note" className="t-small">
               {original && closest ? <>Original {originalText(original)} · </> : <>Not sure? </>}
-              <button type="button" onClick={seeInRoom} className="font-semibold text-scan underline decoration-scan/40 underline-offset-2 hover:decoration-scan">
+              <button type="button" onClick={seeInRoom} className="-my-2.5 inline-flex min-h-[40px] items-center font-semibold text-scan underline decoration-scan/40 underline-offset-2 hover:decoration-scan">
                 see it in a room
               </button>
             </p>
@@ -427,7 +435,7 @@ export default function ScanView({
             {arrives ? <><b className="font-semibold text-ink">Arrives {arrives}</b> · free US shipping</> : <b className="font-semibold text-ink">Free US shipping</b>}
             {" · "}
             <Link href="/return-policy" className="underline decoration-line underline-offset-2 hover:text-ink">damaged? we&apos;ll help</Link>
-            {" · secure checkout"}
+            {" · tax added at checkout"}
           </p>
         </section>
       </div>
@@ -533,6 +541,7 @@ export default function ScanView({
 
       {/* Sticky buy bar on phones: Buy, Add to cart, and arrival once */}
       <div ref={barRef} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 pb-[calc(8px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur md:hidden">
+        <p className="mb-1.5 text-center text-[13px] font-semibold text-ink">{SIZE_LABEL[size]} print, {sizeInches(size)}, {frame ? `${FRAME_COLORS.find((f) => f.key === frame)?.label.toLowerCase()} frame` : "unframed"}</p>
         <div className="flex gap-2">
           <button type="button" onClick={onAdd} disabled={soldOut} className="btn btn-ghost shrink-0 gap-1.5 px-4 py-3 text-[15px]">
             <ShoppingBag className="h-[18px] w-[18px]" aria-hidden /> Add to cart
@@ -541,7 +550,7 @@ export default function ScanView({
             {soldOut ? "Sold out" : busy ? "Opening…" : `Buy · ${usd(price.now)}`}
           </button>
         </div>
-        <p className="mt-1 text-center text-[13px] text-ink-2">{arrives ? `Arrives ${arrives} · free US shipping` : "Free US shipping"} · help if damaged</p>
+        <p className="mt-1 text-center text-[13px] text-ink-2">{arrives ? `Arrives ${arrives} · free US shipping` : "Free US shipping"}, plus tax</p>
       </div>
     </div>
   );

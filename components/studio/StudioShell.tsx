@@ -12,10 +12,9 @@ import ProMark from "@/components/pro/ProMark";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
 import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
 
-import StudioNav, { STUDIO_SECTIONS, activeItem } from "./StudioNav";
+import StudioNav, { activeItem } from "./StudioNav";
+import { STUDIO_SECTIONS } from "./studioNavItems";
 import StudioSearch from "./StudioSearch";
-
-export { STUDIO_NAV, STUDIO_SECTIONS, STUDIO_HOME } from "./StudioNav";
 
 /** A faint canvas weave for the Studio walls. */
 export const canvasTexture = {
@@ -23,7 +22,8 @@ export const canvasTexture = {
     "repeating-linear-gradient(0deg, rgba(21,22,27,.025) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(21,22,27,.02) 0 1px, transparent 1px 4px)",
 };
 
-type ShellArtist = { name: string; slug: string; profileImage: string | null; pro?: boolean };
+/** `goals`: the Studio welcome answer (lib/studioGoals.ts); picks the "Your tools" list in the sidebar. */
+type ShellArtist = { name: string; slug: string; profileImage: string | null; pro?: boolean; goals?: string[] };
 
 export function Avatar({ src, name, className }: { src: string | null; name: string; className?: string }) {
   return src ? (
@@ -142,7 +142,7 @@ export default function StudioShell({ artist, children, badges }: { artist: Shel
       <div className="lg:grid lg:grid-cols-[244px_minmax(0,1fr)] lg:bg-[linear-gradient(to_right,var(--af-wall)_244px,#fff_244px)]">
       {/* Desktop sidebar, under the pinned header */}
       <aside className="sticky top-[69px] hidden h-[calc(100svh-69px)] flex-col gap-5 border-r border-line bg-wall py-6 lg:flex" style={canvasTexture}>
-        <StudioNav path={path} badges={badges} className="min-h-0 flex-1 overflow-y-auto px-4 [scrollbar-width:thin]" />
+        <StudioNav path={path} badges={badges} goals={artist.goals} className="min-h-0 flex-1 overflow-y-auto px-4 [scrollbar-width:thin]" />
         <div className="grid gap-3 px-4">{userRow}</div>
       </aside>
 
@@ -174,7 +174,7 @@ export default function StudioShell({ artist, children, badges }: { artist: Shel
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6 pt-3">
-            <StudioNav path={path} badges={badges} size="lg" onNavigate={() => setMenuOpen(false)} />
+            <StudioNav path={path} badges={badges} goals={artist.goals} size="lg" onNavigate={() => setMenuOpen(false)} />
             <div className="mt-4 grid gap-3 px-1">{userRow}</div>
           </div>
         </div>

@@ -12,7 +12,7 @@ import HelpForm, { type HelpItem } from "@/components/reprints/HelpForm";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Problem with your print?", robots: { index: false, follow: false } };
 
-type Props = { params: { orderId: string }; searchParams: { t?: string } };
+type Props = { params: Promise<{ orderId: string }>; searchParams: Promise<{ t?: string }> };
 
 const WriteToUs = () => (
   <Link href="/contact" className="font-semibold text-ink underline underline-offset-4">write to us</Link>
@@ -38,7 +38,9 @@ function Note({ title, children, thumbs, badge }: { title: string; children: Rea
 
 const fmt = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
-export default async function HelpPage({ params, searchParams }: Props) {
+export default async function HelpPage(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const orderId = params.orderId;
   const order = verifyHelp(orderId, searchParams.t)
     ? await prisma.order.findUnique({

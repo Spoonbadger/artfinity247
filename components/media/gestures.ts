@@ -14,7 +14,7 @@ export type GestureHandlers = {
   zoom?: (factor: number, center: XY, pan: XY) => void;
 };
 
-export function useGestures(ref: RefObject<HTMLElement>, handlers: GestureHandlers) {
+export function useGestures(ref: RefObject<HTMLElement | null>, handlers: GestureHandlers) {
   const h = useRef(handlers);
   h.current = handlers;
 
@@ -101,7 +101,7 @@ export function useGestures(ref: RefObject<HTMLElement>, handlers: GestureHandle
 }
 
 /** Watches an element's size. */
-export function useSize(ref: RefObject<HTMLElement>, onSize: (w: number, h: number) => void) {
+export function useSize(ref: RefObject<HTMLElement | null>, onSize: (w: number, h: number) => void) {
   const cb = useRef(onSize);
   cb.current = onSize;
   useEffect(() => {

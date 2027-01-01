@@ -14,7 +14,7 @@ import { SHIPPING_TAX_CODE, TAX_ENABLED } from "@/lib/tax";
 import { getCollector, onOrderPaid } from "@/lib/collector";
 import { markRewardUsed, preservedSplit, rewardOffUnit, validateReward } from "@/lib/collectorRewards";
 import { codeOf, newOrderId, statementSuffix } from "@/lib/checkoutSession";
-import { priceLine, readCartItem, stripeLineItem, type Line } from "@/lib/checkoutLines";
+import { MAX_CART_LINES, priceLine, readCartItem, stripeLineItem, type Line } from "@/lib/checkoutLines";
 import { deliveryRange } from "@/lib/delivery";
 import { HELP_DAYS_AFTER_DELIVERY } from "@/lib/reprintFormat";
 
@@ -77,6 +77,7 @@ export async function POST(req: Request) {
   try { body = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
 
   const items = Array.isArray(body?.items) ? body.items : [];
+  if (items.length > MAX_CART_LINES) return json({ error: `One order can hold ${MAX_CART_LINES} different prints. Take ${items.length - MAX_CART_LINES} out and order them next.` }, 400);
   const buyer: { id?: string | null; email?: string | null; name?: string | null } = body?.buyer || {};
   // A signed-in collector (optional, lib/collector.ts) gets their verified email filled in when none was typed.
   const collector = await getCollector().catch(() => null);

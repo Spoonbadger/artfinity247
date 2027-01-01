@@ -34,7 +34,8 @@ const STRIPE_NOTICE: Record<string, Notice> = {
   error: { ok: false, text: "Stripe didn't open. Try again in a minute.", fix: { label: "Try again", href: "#getpaid-h" } },
 };
 
-export default async function MoneyPage({ searchParams }: { searchParams: { stripe?: string } }) {
+export default async function MoneyPage(props: { searchParams: Promise<{ stripe?: string }> }) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/money");
   const [b, acct] = await Promise.all([
     getBalance(artist.id),
@@ -97,8 +98,8 @@ export default async function MoneyPage({ searchParams }: { searchParams: { stri
       {b.ledger.length === 0 && (
         <EmptyState
           title="No sales yet"
-          body={<>Each sale clears after {RETURN_WINDOW_DAYS} days, then it&apos;s paid by the {ordinal(PAYOUT_DAY_OF_MONTH)} of the next month.</>}
-          action={hasArt ? { label: "Print a QR code", href: "/studio/qr" } : { label: "Add your first piece", href: "/studio/art/new" }}
+          body={<>Each month&apos;s sales are paid by the {ordinal(PAYOUT_DAY_OF_MONTH)} of the next month.</>}
+          action={hasArt ? { label: "Print a QR code", href: "/studio/print" } : { label: "Add your first piece", href: "/studio/art/new" }}
           secondary={hasArt ? { label: "Share your page", href: "/studio/share" } : undefined}
         />
       )}

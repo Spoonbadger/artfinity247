@@ -3,15 +3,18 @@
 // artist "your artwork sold", and the buyer receipt. Safe to call repeatedly
 // (Stripe retries webhooks): each email kind is claimed atomically through its
 // timestamp on Order, so a retry or a concurrent delivery never resends it.
+import { ADMIN_TO } from "@/lib/adminNotify";
 import { prisma } from "@/lib/prisma"
 import { resend } from "@/lib/resend"
 import { sendReceiptEmail } from "@/lib/email"
 import { sendArtistReceipt } from "@/lib/artistEmails.server"
 import NewSaleNotificationEmail from "@/emails/NewSaleNotificationEmail"
 import ArtistSaleNotificationEmail from "@/emails/ArtistSaleNotificationEmail"
+import { calcItemProfitCents } from "@/lib/revenue"
+import { connectStatus } from "@/lib/stripeConnect"
+import { toSize } from "@/lib/shortlinks"
 
 const FROM = "Artfinity <notifications@theartfinity.com>"
-const ADMIN_TO = "craig@theartfinity.com"
 
 // Resend allows 2 requests/second; 600 ms between sends stays under it.
 const SEND_GAP_MS = 600
@@ -93,40 +96,59 @@ export async function sendOrderNotifications(orderId: string, opts: { gapMs?: nu
         size: true,
         quantity: true,
         lineTotal: true,
-        artwork: { select: { artist: { select: { id: true, email: true, artist_name: true } } } },
+        unitPrice: true,
+        frameChosen: true,
+        artistSplit: true,
+        order: { select: { createdAt: true } },
+        qrCodeId: true,
+        artwork: { select: { artist: { select: { id: true, email: true, artist_name: true, stripeAccountId: true, stripePayoutsEnabled: true } } } },
       },
     })
+
+    // Where each line's code is shown, for "from your code at …" (OrderItem keeps the code's id only).
+    const codeIds = Array.from(new Set(soldItems.map((i) => i.qrCodeId).filter(Boolean) as string[]))
+    const codes = codeIds.length ? await prisma.qrCode.findMany({ where: { id: { in: codeIds } }, select: { id: true, venue: true, label: true } }) : []
+    const placeOf = new Map(codes.map((c) => [c.id, c.venue?.trim() || c.label?.trim() || ""]))
 
     // Group by artist (multi-artist orders get one email each)
     const byArtist = new Map<
       string,
-      { artist: { id: string; email: string; artist_name: string | null }; items: { title: string; size: string; quantity: number; lineTotal: number }[] }
+      {
+        artist: { id: string; email: string; artist_name: string | null; stripeAccountId: string | null; stripePayoutsEnabled: boolean }
+        items: { title: string; size: string; quantity: number; lineTotal: number; earnedCents: number }[]
+        /** Where the codes that led to this sale are shown (the code's venue, else the artist's own label for it). */
+        places: Set<string>
+      }
     >()
     for (const item of soldItems) {
       const artist = item.artwork?.artist
       if (!artist) continue
-      const entry = byArtist.get(artist.id) ?? { artist, items: [] }
-      entry.items.push({
-        title: item.title ?? "",
-        size: item.size ?? "",
-        quantity: item.quantity ?? 1,
-        lineTotal: item.lineTotal ?? 0,
-      })
+      const entry = byArtist.get(artist.id) ?? { artist, items: [], places: new Set<string>() }
+      const quantity = item.quantity ?? 1
+      const lineTotal = item.lineTotal ?? (item.unitPrice ?? 0) * quantity
+      const size = toSize(item.size)
+      // The same sum the Studio shows (lib/balance.ts), so the email and the Sales page agree.
+      const earnedCents = Math.max(0, calcItemProfitCents({ lineTotal, size, frameChosen: item.frameChosen, quantity, orderDate: item.order.createdAt, artistSplit: item.artistSplit }).artistShare)
+      entry.items.push({ title: item.title ?? "", size: item.size ?? "", quantity, lineTotal, earnedCents })
+      const place = item.qrCodeId ? placeOf.get(item.qrCodeId) : ""
+      if (place) entry.places.add(place)
       byArtist.set(artist.id, entry)
     }
 
     let failures = 0
-    for (const { artist, items } of Array.from(byArtist.values())) {
+    for (const { artist, items, places } of Array.from(byArtist.values())) {
       if (sentSomething) await sleep(gap)
       try {
         const { error } = await resend.emails.send({
           from: FROM,
           to: artist.email,
-          subject: "Your artwork sold on Artfinity!",
+          subject: "Your artwork sold on Artfinity",
           react: ArtistSaleNotificationEmail({
             artistName: artist.artist_name ?? "Artist",
             items,
-            totalCents: items.reduce((sum, i) => sum + i.lineTotal, 0),
+            earnedCents: items.reduce((sum, i) => sum + i.earnedCents, 0),
+            scannedAt: places.size === 1 ? Array.from(places)[0] : null,
+            payoutsReady: connectStatus(artist) === "ready",
           }),
         })
         if (error) throw error

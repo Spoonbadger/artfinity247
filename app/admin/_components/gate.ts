@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
 import { currentAdmin, roleCan, type AdminRole, type AdminUser, type Capability } from "@/lib/adminRoles";
 
 /**
@@ -7,15 +6,19 @@ import { currentAdmin, roleCan, type AdminRole, type AdminUser, type Capability 
  * Next renders layouts and pages in parallel, so a layout-only redirect can still stream page data.
  */
 export async function adminOrRedirect(next = "/admin") {
-  const admin = await requireAdmin().catch(() => null);
-  if (!admin) redirect(`/login?next=${encodeURIComponent(next)}`);
-  return admin;
+  return adminRoleOrRedirect(next);
 }
 
-/** The admin with their role (owner | admin | support). Not signed in → login; missing `need` → /admin?denied=1. */
+/** The admin with their role (owner | admin | support). Not signed in → login; two-step code due → /admin-check; missing `need` → /admin?denied=1. */
 export async function adminRoleOrRedirect(next = "/admin", need?: Capability | AdminRole): Promise<AdminUser> {
-  const admin = await currentAdmin().catch(() => null);
-  if (!admin) redirect(`/login?next=${encodeURIComponent(next)}`);
+  let admin: AdminUser | null = null;
+  let to = "/login";
+  try {
+    admin = await currentAdmin();
+  } catch (e) {
+    if ((e as { code?: string })?.code === "two_step") to = "/admin-check";
+  }
+  if (!admin) redirect(`${to}?next=${encodeURIComponent(next)}`);
   if (need && !roleCan(admin.adminRole, need)) redirect("/admin?denied=1");
   return admin;
 }

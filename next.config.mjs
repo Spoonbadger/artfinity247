@@ -1,38 +1,48 @@
+// Which scripts may run: ours, plus Google Drive's and Dropbox's file pickers (components/studio/cloudImport.tsx).
+// A script injected from any other address is refused. Next's own inline scripts need 'unsafe-inline'; dev needs eval.
+const appOrigin = (() => { try { return new URL(process.env.NEXT_PUBLIC_APP_URL).origin; } catch { return ""; } })();
+const CSP = [
+  ["script-src 'self' 'unsafe-inline'", process.env.NODE_ENV === "production" ? "" : "'unsafe-eval'", appOrigin, "https://apis.google.com https://accounts.google.com https://www.gstatic.com https://www.dropbox.com", process.env.VERCEL_ENV === "preview" ? "https://vercel.live" : ""].filter(Boolean).join(" "),
+  "object-src 'none'",
+  "base-uri 'self'",
+].join("; ");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // photo scenes: the render route reads the photos and the catalog from disk, so ship them with it
-  experimental: {
-    outputFileTracingIncludes: {
-      "/api/scenes/render": ["./scenes/photos/**/*", "./data/scenes.json"],
-      "/api/admin/scenes/photo": ["./scenes/photos/**/*", "./scenes/fixtures/**/*", "./data/scenes.json"],
-      // The local image check (lib/moderation/local.ts) reads the NSFWJS model from disk (about 2.7 MB).
-      "/api/artworks/upload": ["./data/models/nsfwjs/**/*"],
-      "/api/artworks/update/[slug]": ["./data/models/nsfwjs/**/*"],
-    },
-    // nsfwjs ships its models again as base64 JS (about 38 MB) and a browser bundle: we load ours from data/models.
-    // Never needed at runtime: dev-only tools (local Postgres is ~300 MB per platform, Playwright), scripts, tests,
-    // seeds and git. A backstop so no function goes over Vercel's 250 MB limit (see lib/projectRoot.ts).
-    outputFileTracingExcludes: {
-      "*": [
-        "**/nsfwjs/dist/models/**",
-        "**/nsfwjs/dist/browser/**",
-        "**/@embedded-postgres/**",
-        "**/embedded-postgres/**",
-        "**/playwright/**",
-        "**/playwright-core/**",
-        "**/@axe-core/**",
-        "**/@img/sharp-libvips-dev*/**",
-        "./.git/**",
-        "./scripts/**",
-        "./storage/**",
-        "./.cache/**",
-        "./prisma/seed*",
-        "./**/*.test.mjs",
-      ],
-    },
-    // TensorFlow.js and NSFWJS stay plain Node packages on the server (loaded on the first local check), never bundled.
-    serverComponentsExternalPackages: ["@tensorflow/tfjs", "nsfwjs"],
+  outputFileTracingIncludes: {
+    "/api/scenes/render": ["./scenes/photos/**/*", "./data/scenes.json"],
+    "/api/admin/scenes/photo": ["./scenes/photos/**/*", "./scenes/fixtures/**/*", "./data/scenes.json"],
+    // The local image check (lib/moderation/local.ts) reads the NSFWJS model from disk (about 2.7 MB).
+    "/api/artworks/upload": ["./data/models/nsfwjs/**/*"],
+    "/api/artworks/update/[slug]": ["./data/models/nsfwjs/**/*"],
   },
+  // nsfwjs ships its models again as base64 JS (about 38 MB) and a browser bundle: we load ours from data/models.
+  // Never needed at runtime: dev-only tools (local Postgres is ~300 MB per platform, Playwright), scripts, tests,
+  // seeds and git. A backstop so no function goes over Vercel's 250 MB limit (see lib/projectRoot.ts).
+  outputFileTracingExcludes: {
+    "*": [
+      "**/nsfwjs/dist/models/**",
+      "**/nsfwjs/dist/browser/**",
+      "**/@embedded-postgres/**",
+      "**/embedded-postgres/**",
+      "**/playwright/**",
+      "**/playwright-core/**",
+      "**/@axe-core/**",
+      "**/@img/sharp-libvips-dev*/**",
+      "./.git/**",
+      "./scripts/**",
+      "./storage/**",
+      "./.cache/**",
+      "./prisma/seed*",
+      "./**/*.test.mjs",
+    ],
+  },
+  // TensorFlow.js and NSFWJS stay plain Node packages on the server (loaded on the first local check), never bundled.
+  serverExternalPackages: ["@tensorflow/tfjs", "nsfwjs"],
+  // Next 15 streams <title> and og: tags into the body except for a short list of crawlers, which leaves out Pinterest
+  // and Telegram (no link preview). This keeps them in <head> for everyone, as on Next 14.
+  htmlLimitedBots: /.*/,
   images: {
     // Cloudinary images are resized by Cloudinary (components/ui/image.tsx), so only local files use Vercel's
     // optimizer, whose cache reads the free plan caps. Kept so an Image that skips the wrapper still works.
@@ -43,13 +53,36 @@ const nextConfig = {
   // TDMRep (W3C): reserve text-and-data-mining rights on every page and image.
   async headers() {
     return [
-      { source: "/:path*", headers: [{ key: "tdm-reservation", value: "1" }] },
+      {
+        source: "/:path*",
+        headers: [
+          { key: "tdm-reservation", value: "1" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+          { key: "Content-Security-Policy", value: CSP },
+        ],
+      },
+      // No other site may frame our pages (clickjacking on /admin, /studio, checkout). /embed/* is made to be framed.
+      {
+        source: "/((?!embed/).*)",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: `${CSP}; frame-ancestors 'self'` },
+        ],
+      },
       // Service worker (public/sw.js): always revalidate, so a VERSION bump reaches people quickly.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, max-age=0, must-revalidate" }] },
     ];
   },
   async redirects() {
     return [
+      // Addresses people type.
+      { source: "/about", destination: "/about-us", permanent: true },
+      { source: "/sell", destination: "/sell-with-us", permanent: true },
+      { source: "/returns", destination: "/return-policy", permanent: true },
+      { source: "/track", destination: "/collector", permanent: false },
       // Venmo payouts were removed (Nov 2026): old help links go to the Stripe payout article.
       { source: "/help/account/change-venmo", destination: "/help/account/change-payout-bank", permanent: true },
       // The print queue became Print codes (Nov 2026).
@@ -79,8 +112,7 @@ async function withSentry(config) {
   const { withSentryConfig } = await import("@sentry/nextjs/config");
   const upload = !!process.env.SENTRY_AUTH_TOKEN;
   return withSentryConfig(
-    // Next 14 needs the instrumentation hook for instrumentation.ts (Sentry's server and edge init).
-    { ...config, experimental: { ...config.experimental, instrumentationHook: true } },
+    config,
     {
       org: process.env.SENTRY_ORG,
       project: process.env.SENTRY_PROJECT,

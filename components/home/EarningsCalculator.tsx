@@ -2,14 +2,12 @@
 
 import { useId, useState } from "react";
 import { breakdown, money, moneyRound, SIZE_INCHES, SIZE_NAME, type SizeKey } from "@/lib/earnings";
-import { Swatch } from "@/components/af/Brush";
 import { cn } from "@/lib/utils";
 import PaintBar from "@/components/motion/PaintBar";
 import { useTween } from "@/components/motion/useTween";
 import { FREE_SPLIT, pct } from "@/lib/plans";
 
 const SIZES: SizeKey[] = ["small", "medium", "large", "xl"];
-const SWATCH: Record<SizeKey, string> = { small: "#f3c969", medium: "#e98a5b", large: "#5b74c9", xl: "#2f3a68" };
 
 /** What one piece could earn: size, markup, prints a month. Money in green. */
 export default function EarningsCalculator({ compact = false }: { compact?: boolean }) {
@@ -34,11 +32,10 @@ export default function EarningsCalculator({ compact = false }: { compact?: bool
                 type="button"
                 aria-pressed={size === s}
                 onClick={() => setSize(s)}
-                className={cn("group grid gap-1 rounded-[4px] border-[1.5px] bg-white p-1.5 pb-2 text-left transition", size === s ? "border-ink shadow-[3px_3px_0_var(--af-ink)]" : "border-line hover:border-ink")}
+                className={cn("grid min-h-[60px] content-center gap-0.5 rounded-lg border-[1.5px] bg-white px-2.5 py-2 text-left transition", size === s ? "border-ink ring-1 ring-ink" : "border-line hover:border-ink")}
               >
-                <Swatch color={SWATCH[s]} className="h-7 sm:h-9" />
-                <b className="px-0.5 text-[14px] leading-tight sm:text-[15px]">{SIZE_NAME[s]}</b>
-                <span className="num px-0.5 text-[13px] leading-tight text-ink-2">{SIZE_INCHES[s]}</span>
+                <b className="text-[14px] leading-tight sm:text-[15px]">{SIZE_NAME[s]}</b>
+                <span className="num text-[13px] leading-tight text-ink-2">{SIZE_INCHES[s]}</span>
               </button>
             ))}
           </div>
@@ -53,7 +50,7 @@ export default function EarningsCalculator({ compact = false }: { compact?: bool
         </label>
       </div>
 
-      <div className="af-card relative grid gap-1 p-6 shadow-[8px_8px_0_var(--af-ink)] sm:p-7">
+      <div className="af-card relative grid gap-1 p-6 sm:p-7">
         <span className="sr-only" aria-live="polite">{`About ${moneyRound(month)} a month, ${money(b.artist)} a print.`}</span>
         <span className="t-muted" aria-hidden="true">You’d earn about</span>
         <b className="t-num text-earned" aria-hidden="true">{moneyRound(shownMonth)}</b>

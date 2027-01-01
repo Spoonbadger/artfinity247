@@ -23,11 +23,11 @@ export default async function StudioLayout({ children }: { children: ReactNode }
   const artist = await requireArtist();
   const [plan, billing] = await Promise.all([getArtistPlan(artist.id), getBillingState(artist.id).catch(() => null)]);
   // A painting scan we confirmed that's waiting for payment (app/studio/scanning has its own pay button).
-  const scanToPay = !PAINTING_SCANS || currentPath().startsWith("/studio/scanning")
+  const scanToPay = !PAINTING_SCANS || (await currentPath()).startsWith("/studio/scanning")
     ? null
     : await prisma.scanBooking.findFirst({ where: { artistId: artist.id, status: "confirmed", priceCents: { gt: 0 } }, orderBy: { confirmedAt: "desc" }, select: { id: true, priceCents: true, scheduledFor: true } }).catch(() => null);
   return (
-    <StudioShell artist={{ name: displayName(artist), slug: artist.slug, profileImage: artist.profileImage, pro: plan.active }}>
+    <StudioShell artist={{ name: displayName(artist), slug: artist.slug, profileImage: artist.profileImage, pro: plan.active, goals: artist.goals }}>
       {artist.suspendedAt && <SuspendedBanner since={artist.suspendedAt} reason={artist.suspendedReason} />}
       {isPaymentFailing(billing) && <BillingBanner until={plan.active ? plan.proUntil : null} />}
       {scanToPay && <ScanPayBanner id={scanToPay.id} priceCents={scanToPay.priceCents ?? 0} date={scanToPay.scheduledFor} />}

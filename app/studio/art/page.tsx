@@ -5,6 +5,7 @@ import { StudioPage } from "@/components/studio/StudioPage";
 import { MoreMenu, type MoreItem } from "@/components/studio/MoreMenu";
 import { prisma } from "@/lib/prisma";
 import { requireArtist } from "../_lib/data";
+import { NOT_DELETED } from "@/lib/artworkDelete";
 import { currentHangings, partnerChoices, placeOptions } from "@/lib/artistPlaces";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export default async function MyArtPage() {
   const artist = await requireArtist("/studio/art");
   const [art, codes] = await Promise.all([
     prisma.artwork.findMany({
-      where: { artistId: artist.id },
+      where: { artistId: artist.id, ...NOT_DELETED },
       orderBy: { createdAt: "desc" },
       select: { id: true, slug: true, title: true, imageUrl: true, status: true, sensitive: true, flaggedReason: true, createdAt: true, OrderItem: { where: { order: { paymentStatus: "paid", kind: { not: "bulk" } } }, select: { quantity: true } } },
     }),

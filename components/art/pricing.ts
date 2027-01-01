@@ -43,7 +43,7 @@ type Markups = { markupSmall?: number | null; markupMedium?: number | null; mark
 
 export function markupFor(art: Markups, size: PrintSize): number {
   const m = size === "small" ? art.markupSmall : size === "medium" ? art.markupMedium : size === "large" ? art.markupLarge : art.markupXl;
-  return Number(m ?? 0) || 0;
+  return Math.max(0, Number(m ?? 0) || 0); // never below the base price, whatever is stored
 }
 
 export const applyDiscount = (cents: number, pct: number) => Math.round(cents * (1 - (pct || 0) / 100));

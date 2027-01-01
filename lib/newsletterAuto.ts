@@ -65,7 +65,7 @@ export async function draftNewsletterForUpload(artistId: string, artworkIds: str
       `Hi ${first},\n\n` +
       `${prev ? "We added your new work to the newsletter draft" : "We drafted a newsletter with your new work"}: ${titles.join(", ")}.\n\n` +
       `It goes to ${followers} ${followers === 1 ? "follower" : "followers"} once you send it. Nothing goes out until you do. Check the words, then hit Send:\n\n${url}\n\n` +
-      `You can switch this off in Studio → Automations.`;
+      `You can switch this off in Studio → Automatic emails.`;
     await resend.emails
       .send({ from: FROM, to: artist.email, subject: prev ? "Your newsletter draft has new work" : "Your newsletter draft is ready", text, html: emailHtml(text) })
       .catch((err) => console.error("[newsletter:auto] email failed", err));

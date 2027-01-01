@@ -8,7 +8,7 @@ const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 export function useTween(target: number, ms = 550) {
   const [value, setValue] = useState(target);
   const from = useRef(target);
-  const raf = useRef<number>();
+  const raf = useRef<number>(undefined);
 
   useEffect(() => {
     const start = from.current;

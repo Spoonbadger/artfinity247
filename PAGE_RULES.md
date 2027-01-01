@@ -102,8 +102,7 @@ a readable column (about 68 characters) and clear steps between title, section a
 - One exception, on purpose: **statement cards**. The sign-up, login and password cards (`AuthCard`) and other
   single hero cards on entry pages keep the bold look: 2px ink border with a hard 8–10px ink offset shadow. Use it
   for one focal card on a page, never for lists or dashboards. (Thomas, Nov 2026 review.)
-- Brand paint stays where it carries the fun: the home page sticker badge, brush strokes and the dabs on artist
-  cards; the yellow sticker "Print all" button and the brush under the earnings number in QR codes.
+- Brand paint stays where it carries the fun: the yellow sticker "Print all" button and the brush under the earnings number in QR codes.
 
 ### Type scale
 
@@ -126,9 +125,18 @@ a readable column (about 68 characters) and clear steps between title, section a
   badges.
 - `.eyebrow` (12px uppercase) labels a group; it is not a heading for a card.
 
+### The wall label (Dec 2026)
+
+- Artfinity's picture is a piece on a real wall with its label beside it. `WallLabel` (code, title, artist) is that label;
+  use it wherever a public page shows "a code". Don't draw another one.
+- Show art in real rooms: `roomPhoto()` in `lib/scenes/roomPhotos.ts` hangs any live piece in one of our photos at true
+  size. Photos and art have square corners and sit straight. No tilted cards, tape, drifting strips or fake phones where a
+  photo would do.
+- Steps are plain numbers. The art brings the colour, not blobs behind numbers.
+
 ### Paint
 
-- One painted accent per screen area. Paint marks brand moments, not every element.
+- One brush stroke per page, under one word of the title. Not under section headings, and not floating in corners.
 - Keep: the logo, artwork, the dab in `EmptyState`, the brush under page titles on public pages, the splotch behind
   the current item in the help and policy side lists, medals and brush moments on artist pages, QR card designs.
 - In the Studio and admin, the highlighter goes on the active nav item only, not under page titles too.
@@ -137,3 +145,28 @@ a readable column (about 68 characters) and clear steps between title, section a
 - Nav dabs are gray; only the current page's dab is in colour. Studio folder icons sit on one muted tint; the folder
   you are in shows its colour.
 - No coloured dots before stat labels. Coloured dots stay where they carry meaning: status, chart legends.
+
+## 10. Easy to scan
+
+People don't read a screen top to bottom. They hunt for one answer: a price, a sale, a setting. Make the hunt short.
+(From Kole Jain's "The secret behind weirdly perfect UI designs" and "5 SaaS UI/UX mistakes that scream you vibe
+code", Nov 2026.)
+
+- **Lock things to edges.** In a row, the name sits on the left edge and the number on the right edge, like a receipt.
+  The gap in the middle is fine; don't fill it. In a card, the avatar, title and buttons share one line or one edge.
+  If something won't line up, remove it or add an edge (a divider, a sub-line). Don't hide it in a hover.
+- **Uniform is the problem, not dense.** A long list is fine once it's grouped by what people look for (sales by
+  day, tasks by due date, settings by job) and each row has a picture to spot it by.
+- **Show it, don't explain it.** The artwork thumbnail, the artist's face, a lucide icon, a status chip. Pictures beat
+  labels; labels beat tooltips. No emoji as icons: use `lucide-react`. Icon-only buttons only when the icon is obvious
+  (close, more, search); otherwise icon plus word.
+- **Defaults are quiet, changes get colour.** Things in their normal state stay ink or gray with no fill. Colour and
+  fill mark what's different: chosen, changed, late, new. If every row is green, nothing is. Money green is for the
+  one number that matters on the screen and for new money, not every amount in a list.
+- **To make one thing stand out, quiet its neighbours** before adding bold, colour or size to it.
+- **Fewer boxes.** A list of rows inside one box beats a stack of small boxes. Use column edges, dividers and
+  section headings to group. Stat tiles that sit together can share one box with dividers between them.
+- **Keep text and rows narrow.** Reading text stays around 68 characters (rule 9). Rows and forms don't stretch
+  across a wide screen; cap them and let the page breathe.
+- **Don't fake it.** No buttons or cards that do nothing, no made-up numbers, no plans or tiers we don't sell.
+  Landing pages show the real product (real art, real prints, real Studio screens), not generic icons.

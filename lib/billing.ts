@@ -3,7 +3,7 @@
 // handlers (app/api/webhook/billing/route.ts). Setup steps: BILLING_SETUP.md.
 //
 // One rule ties it to the rest of the app: a subscription only ever moves Artist.proUntil. While it's active or
-// trialing, proUntil = the end of the paid period + BILLING.graceDays. When it's cancelled, proUntil = the period end
+// trialing, proUntil = the end of the paid period (latest invoice paid) + BILLING.graceDays. When it's cancelled, proUntil = the period end
 // (they keep what they paid for). isProActive(proUntil) stays the single check for Infinity features and for the
 // split locked onto each new order (lib/revenue.ts artistSplitsForOrder), so past orders never change.
 //
@@ -196,6 +196,8 @@ export type SubLike = {
   cancel_at?: number | null;
   ended_at?: number | null;
   trial_end?: number | null;
+  /** Expanded, so its status says whether the current period is paid. Simulated subscriptions have none. */
+  latest_invoice?: string | { status?: string | null } | null;
   items?: { data: { current_period_end?: number | null; price?: { recurring?: { interval?: string } | null } | null }[] };
 };
 
@@ -207,11 +209,17 @@ function subPeriodEnd(sub: SubLike): Date | null {
 
 const subInterval = (sub: SubLike): Interval => (sub.items?.data?.[0]?.price?.recurring?.interval === "year" ? "year" : "month");
 
+/**
+ * Stripe starts the new period, still "active", about an hour before it charges for it. Until that invoice is paid the
+ * new period isn't. An invoice we can't read (not expanded) counts as unpaid; invoice.paid brings the event back.
+ */
+const periodUnpaid = (sub: SubLike) => sub.status === "active" && !!sub.latest_invoice && (typeof sub.latest_invoice === "string" || sub.latest_invoice.status !== "paid");
+
 /** What proUntil should become for this subscription, or undefined to leave it alone. Pure. */
 export function proUntilFor(sub: SubLike, now = new Date()): Date | undefined {
   const periodEnd = subPeriodEnd(sub);
   if (sub.status === "active" || sub.status === "trialing") {
-    if (!periodEnd) return undefined;
+    if (!periodEnd || periodUnpaid(sub)) return undefined; // a renewal not paid yet: the grace days cover it
     const cancelAt = fromUnix(sub.cancel_at);
     if (sub.cancel_at_period_end) return periodEnd; // keeps what they paid for, no grace
     if (cancelAt) return cancelAt < periodEnd ? cancelAt : periodEnd;
@@ -395,7 +403,7 @@ export async function handleBillingEvent(event: Stripe.Event, deps: BillingDeps 
 
 /** Live retriever for the webhook route. */
 export const liveDeps = (): BillingDeps => ({
-  retrieveSubscription: async (id) => (await stripe().subscriptions.retrieve(id)) as unknown as SubLike,
+  retrieveSubscription: async (id) => (await stripe().subscriptions.retrieve(id, { expand: ["latest_invoice"] })) as unknown as SubLike,
 });
 
 // ---------- Customer, Checkout, Portal (live) ----------
@@ -466,7 +474,7 @@ export async function createCheckout(artistId: string, interval: Interval, baseU
 export async function confirmCheckout(artistId: string, sessionId: string): Promise<boolean> {
   if (billingMode() !== "live" || !/^cs_[\w]+$/.test(sessionId)) return false;
   try {
-    const s = await stripe().checkout.sessions.retrieve(sessionId, { expand: ["subscription"] });
+    const s = await stripe().checkout.sessions.retrieve(sessionId, { expand: ["subscription.latest_invoice"] });
     if (s.client_reference_id !== artistId || s.mode !== "subscription" || !s.subscription) return false;
     await saveBillingState(artistId, { customerId: idOf(s.customer as string | { id: string } | null) });
     await applySubscription(s.subscription as unknown as SubLike, { artistId });
@@ -506,7 +514,7 @@ export async function extendForProUntil(artistId: string): Promise<{ pushedTo: D
     if (state.simulated) {
       await applySubscription(simSub(artistId, state, { status: "trialing", periodEnd: billFrom, trialEnd: billFrom }), { artistId });
     } else {
-      const sub = await stripe().subscriptions.update(state.subscriptionId!, { trial_end: unix(billFrom), proration_behavior: "none" });
+      const sub = await stripe().subscriptions.update(state.subscriptionId!, { trial_end: unix(billFrom), proration_behavior: "none", expand: ["latest_invoice"] });
       await applySubscription(sub as unknown as SubLike, { artistId });
     }
     console.info("BILLING_PUSHED_FOR_FREE_MONTHS", JSON.stringify({ artistId, billFrom: billFrom.toISOString() }));
@@ -532,9 +540,9 @@ export async function adminBillingAction(artistId: string, action: "cancel_at_pe
   const s = stripe();
   let sub: Stripe.Subscription;
   if (action === "cancel_now") sub = await s.subscriptions.cancel(state.subscriptionId, { prorate: false });
-  else if (action === "cancel_at_period_end") sub = await s.subscriptions.update(state.subscriptionId, { cancel_at_period_end: true });
-  else if (action === "resume") sub = await s.subscriptions.update(state.subscriptionId, { cancel_at_period_end: false });
-  else sub = await s.subscriptions.retrieve(state.subscriptionId);
+  else if (action === "cancel_at_period_end") sub = await s.subscriptions.update(state.subscriptionId, { cancel_at_period_end: true, expand: ["latest_invoice"] });
+  else if (action === "resume") sub = await s.subscriptions.update(state.subscriptionId, { cancel_at_period_end: false, expand: ["latest_invoice"] });
+  else sub = await s.subscriptions.retrieve(state.subscriptionId, { expand: ["latest_invoice"] });
   await applySubscription(sub as unknown as SubLike, { artistId });
   return { cancel_now: "Subscription cancelled now", cancel_at_period_end: "Cancels at the end of the period", resume: "Cancellation undone", sync: "Synced from Stripe" }[action];
 }

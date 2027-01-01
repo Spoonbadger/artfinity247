@@ -9,6 +9,7 @@ export const GET = handler<unknown>(async (req) => {
   return json({
     version: API_VERSION,
     docs: `${base}/developers`,
+    openapi: `${api}/openapi.json`,
     rateLimit: { requests: PUBLIC_RATE_LIMIT, per: "minute" },
     endpoints: {
       artworks: `${api}/artworks{?q,artist,city,edition,sensitive,sort,limit,cursor}`,

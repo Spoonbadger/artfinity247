@@ -1,0 +1,14 @@
+# Opens a pull request when a package or GitHub Action has an update. Small ones come together, once a week;
+# security fixes come as soon as they exist. CI has to pass before anything merges.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

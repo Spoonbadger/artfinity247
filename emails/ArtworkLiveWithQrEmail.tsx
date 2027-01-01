@@ -33,13 +33,13 @@ export default function ArtworkLiveWithQrEmail({
       <H1>{title} is live</H1>
       <P>Hi {artistName},</P>
       <P>Your piece is on your page now, and people can order prints of it.</P>
-      <CTA href={artworkUrl}>View artwork</CTA>
+      <CTA href={artworkUrl} secondary>View artwork</CTA>
 
       <Divider />
 
       <H2>Hang a QR card beside it</H2>
       <P>Print the card and place it next to the original so visitors can scan it and order on the spot. Card stock works best.</P>
-      <CTA href={qrDownloadUrl} secondary>Print its QR code</CTA>
+      <CTA href={qrDownloadUrl}>Print its QR code</CTA>
       <P muted small style={{ margin: 0 }}>
         Pick a label, sticker or tag and how many. Print it any time from <A href={`${SITE_URL}/studio/art`}>My art</A>.
       </P>

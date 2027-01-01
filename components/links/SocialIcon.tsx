@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import type { LinkKind } from "./model";
 
 // Simple line icons for socials, drawn to match lucide's 24px / 2px stroke grid.
-const PATHS: Record<LinkKind, JSX.Element> = {
+const PATHS: Record<LinkKind, React.JSX.Element> = {
   instagram: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="5" />

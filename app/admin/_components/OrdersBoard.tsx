@@ -329,7 +329,7 @@ export default function OrdersBoard({ orders: initial, printerAuto = false, init
                       <span aria-hidden="true" className={cn("grid h-4 w-4 place-items-center rounded-[4px] border-[1.5px]", o.sentToPrinter ? "border-white bg-white text-ink" : "border-ink-2")}>
                         {o.sentToPrinter && <svg viewBox="0 0 16 16" className="h-3 w-3"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                       </span>
-                      {o.sentToPrinter ? "At printer" : "Sent to printer"}
+                      {o.sentToPrinter ? "At printer" : "Mark sent to printer"}
                     </label>
                     <PrinterLine o={o} busy={busy === o.id} onRetry={() => resend(o)} />
                   </div>
@@ -432,6 +432,9 @@ function PrinterLine({ o, busy, onRetry }: { o: AdminOrder; busy: boolean; onRet
   const p = o.printer;
   if (!p || p.status === "none") return null;
   if (p.status === "sending") return <p className="t-small mt-1">Sending to printer…</p>;
+  if (p.status === "held") {
+    return o.sentToPrinter ? null : <Link href={`/admin/orders/${o.id}`} title={p.error || undefined} className="mt-1 block text-[13px] font-semibold text-coral hover:underline">Held: sold-out edition</Link>;
+  }
   if (p.status === "failed") {
     return (
       <button type="button" disabled={busy} onClick={onRetry} title={p.error || undefined} className="mt-1 block text-left text-[13px] font-semibold text-coral hover:underline">

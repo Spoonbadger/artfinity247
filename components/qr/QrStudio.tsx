@@ -707,7 +707,8 @@ function Earnings({ d, art, split }: { d: Design; art: ArtInfo; split?: number }
         {d.disc > 0 && <thead><tr><th><span className="sr-only">Who</span></th><th>Full price</th><th>{d.disc}% off</th></tr></thead>}
         <tbody>
           <tr><td>Buyer pays</td><td>{money(full.price)}</td>{d.disc > 0 && <td>{money(sale.price)}</td>}</tr>
-          <tr className={s.you}><td>You ({pctOf(youShare)})</td><td>{money(full.artist)}</td>{d.disc > 0 && <td>{money(sale.artist)}</td>}</tr>
+          <tr><td>Printing and fees</td><td>{money(full.price - full.artist - full.company)}</td>{d.disc > 0 && <td>{money(sale.price - sale.artist - sale.company)}</td>}</tr>
+          <tr className={s.you}><td>You ({pctOf(youShare)} of the rest)</td><td>{money(full.artist)}</td>{d.disc > 0 && <td>{money(sale.artist)}</td>}</tr>
           <tr><td>Artfinity ({pctOf(1 - youShare)})</td><td>{money(full.company)}</td>{d.disc > 0 && <td>{money(sale.company)}</td>}</tr>
         </tbody>
       </table>

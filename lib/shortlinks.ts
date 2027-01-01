@@ -261,7 +261,7 @@ export async function statsFor(codeIds: string[], now = new Date()): Promise<Map
   return out;
 }
 
-function toSize(s: string | null | undefined): "S" | "M" | "L" | "XL" {
+export function toSize(s: string | null | undefined): "S" | "M" | "L" | "XL" {
   const v = String(s || "").toLowerCase();
   if (v === "s" || v === "small") return "S";
   if (v === "l" || v === "large") return "L";

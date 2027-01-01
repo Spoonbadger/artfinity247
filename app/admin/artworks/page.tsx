@@ -17,7 +17,8 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   REJECTED: { label: "Rejected", tone: "red" },
 };
 
-export default async function AdminArtworksPage({ searchParams }: { searchParams: { q?: string; status?: string } }) {
+export default async function AdminArtworksPage(props: { searchParams: Promise<{ q?: string; status?: string }> }) {
+  const searchParams = await props.searchParams;
   await adminOrRedirect("/admin/artworks");
   const q = searchParams.q?.trim() || "";
   const status = ["PENDING", "APPROVED", "REJECTED"].includes(searchParams.status || "") ? (searchParams.status as "PENDING" | "APPROVED" | "REJECTED") : null;

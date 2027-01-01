@@ -19,7 +19,8 @@ const COUNTER_STEPS: [string, string, string][] = [
   ["var(--af-earned)", "Your work goes back up", "Unless they tell us they’ve filed a lawsuit, we restore it within 14 business days."],
 ];
 
-export default async function ReportPage({ searchParams }: { searchParams: { art?: string; type?: string } }) {
+export default async function ReportPage(props: { searchParams: Promise<{ art?: string; type?: string }> }) {
+  const searchParams = await props.searchParams;
   const counter = searchParams.type === "counter";
   const slug = typeof searchParams.art === "string" ? searchParams.art.trim().slice(0, 200) : "";
   const user = counter ? await getUserFromCookie() : null;

@@ -22,6 +22,8 @@ import { checks } from "@/lib/smartFields";
 import { OFFENSIVE_HANDLE_MESSAGE, OFFENSIVE_NAME_MESSAGE, isOffensiveHandle, isOffensiveName } from "@/lib/trust/names";
 import ImageEditor, { type EditResult } from "@/components/media/ImageEditor";
 import type { StoredEdits } from "@/lib/imageEdits";
+import { breakdown, money } from "@/lib/earnings";
+import { basePrices } from "@/lib/artwork_price";
 
 const HANDLE_RE = /^[a-z0-9_.]{3,30}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,6 +34,12 @@ const SIZES = [
   { key: "xl", short: "XL" },
 ] as const;
 const SENSITIVE = ["Nudity", "Violence or gore", "Disturbing imagery", "Drug use", "Strong language"];
+
+/** What an artist can add to the starting price at sign-up, in cents. Any amount is possible later in the Studio. */
+const MARKUPS = [0, 1000, 2000, 3000];
+const SUGGESTED_MARKUP = 1000;
+/** Set once the account exists, so a refresh comes back to "Add your first piece" instead of asking for a new name. */
+const RESUME_KEY = "af-signup-piece";
 
 type Step = 1 | 2 | 3 | 4;
 type HandleState = { status: "idle" | "checking" | "ok" | "bad"; message?: string; suggestions?: string[] };
@@ -106,6 +114,8 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
   const [owned, setOwned] = useState(false);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Added to the starting price on every size. Suggested, shown with what it earns, one tap to change.
+  const [markup, setMarkup] = useState(SUGGESTED_MARKUP);
   // step 4
   const [artwork, setArtwork] = useState<{ slug: string; title: string; pending: boolean } | null>(null);
 
@@ -135,6 +145,17 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
       live = false;
     };
   }, [params]);
+
+  // Refreshed after the account was made: straight back to adding the first piece.
+  useEffect(() => {
+    if (created || step !== 1 || !currentUser?.slug) return;
+    try { if (sessionStorage.getItem(RESUME_KEY) !== currentUser.slug) return; } catch { return; }
+    setHandle(currentUser.slug);
+    setEmail((e) => e || currentUser.email || "");
+    setArtistName((n) => n || currentUser.artist_name || currentUser.name || "");
+    setCreated(true);
+    setStep(3);
+  }, [currentUser, created, step]);
 
   async function dropOauth() {
     await fetch("/api/auth/oauth/pending", { method: "DELETE" }).catch(() => {});
@@ -265,6 +286,7 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
         return;
       }
       setCreated(true);
+      try { sessionStorage.setItem(RESUME_KEY, handle); } catch { /* private mode */ }
       await refreshUser();
       go(3);
     } catch {
@@ -314,7 +336,7 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
       fd.append("title", title.trim());
       fd.append("description", "");
       fd.append("imageUrl", upload.url);
-      for (const k of ["markupSmall", "markupMedium", "markupLarge", "markupXl"]) fd.append(k, "0");
+      for (const k of ["markupSmall", "markupMedium", "markupLarge", "markupXl"]) fd.append(k, String(markup));
       fd.append("sensitive", isSensitive ? labels.join(",") : "");
       fd.append("printable", (upload.printable || []).join(","));
       fd.append("printableSig", upload.printableSig || "");
@@ -324,6 +346,7 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
       if (!res.ok) throw new Error(res.status === 429 ? "Too many uploads right now. Wait a minute." : res.status === 400 ? ((await res.json().catch(() => null))?.error as string) || "Couldn't publish it. Try again." : "Couldn't publish it. Try again.");
       const d = await res.json();
       setArtwork({ slug: d.slug, title: d.title, pending: d.status === "PENDING" });
+      try { sessionStorage.removeItem(RESUME_KEY); } catch { /* private mode */ }
       go(4);
     } catch (err: any) {
       setFormError(err.message);
@@ -333,6 +356,8 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
   }
 
   const printable = upload?.printable || [];
+  // The smallest size this photo can print at: its starting price is the one a first buyer is most likely to pay.
+  const startSize = SIZES.find((s) => (upload?.printable || []).includes(s.key))?.key;
   const printNote = !upload?.url
     ? null
     : printable.length === 4
@@ -508,9 +533,9 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
                 )}
               >
                 <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                <b className="text-[17px]">Drop a photo of your painting</b>
-                <span className="t-small">JPG or PNG. A phone photo is fine.</span>
-                <span className="btn btn-blue btn-sm mt-2">Choose a photo</span>
+                <b className="text-[17px]">Drop a scan of your painting</b>
+                <span className="t-small">JPG or PNG. A high-res scan prints sharpest.</span>
+                <span className="btn btn-blue btn-sm mt-2">Choose a file</span>
                 {upload?.error && <span className="mt-1 text-[14px] font-semibold text-coral" role="alert">{upload.error}</span>}
               </label>
             ) : (
@@ -575,6 +600,23 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
                       })}
                     </div>
                     {printNote && <span className="text-[13.5px] text-ink-2">{printNote}</span>}
+                    {/* Say what it sells for and what it pays, before they press Publish. */}
+                    {upload.url && startSize && (
+                      <fieldset className="mt-1 grid gap-1.5">
+                        <legend className="mb-1.5 text-[13px] font-semibold text-ink-2">Add to the starting price</legend>
+                        <div className="flex flex-wrap gap-1.5">
+                          {MARKUPS.map((m) => (
+                            <label key={m} className={cn("num inline-flex min-h-[40px] cursor-pointer items-center rounded-full border-[1.5px] px-3.5 text-[14px] font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-scan", markup === m ? "border-ink bg-ink text-white" : "border-line bg-paper text-ink hover:border-ink")}>
+                              <input type="radio" name="markup" className="sr-only" checked={markup === m} onChange={() => setMarkup(m)} />
+                              {m ? `+$${m / 100}` : "Nothing"}
+                            </label>
+                          ))}
+                        </div>
+                        <span className="text-[13.5px] text-ink-2">
+                          Prints from <b className="num font-semibold text-ink">{money(basePrices[startSize] + markup)}</b>. You earn <b className="num font-semibold text-earned">{money(breakdown(startSize, markup).artist)}</b> on each. Set each size later in your Studio.
+                        </span>
+                      </fieldset>
+                    )}
                   </div>
                   <div className="grid gap-2">
                     <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-[14.5px] font-semibold">
@@ -612,7 +654,7 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
             )}
             {/* Phones: once a photo is in, Publish stays pinned to the bottom while you fill in the rest */}
             <div className={cn("flex flex-wrap items-center justify-between gap-3", upload?.preview && "max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:-mb-6 max-sm:flex-col-reverse max-sm:gap-1 max-sm:rounded-b-[20px] max-sm:border-t max-sm:border-line max-sm:bg-paper/95 max-sm:px-6 max-sm:pb-[calc(12px+env(safe-area-inset-bottom))] max-sm:pt-3 max-sm:backdrop-blur")}>
-              <button type="button" className="min-h-[44px] text-[15px] font-semibold text-ink-2 underline underline-offset-4 hover:text-scan" onClick={() => { setBusy(true); window.location.assign(home); }} disabled={busy}>
+              <button type="button" className="min-h-[44px] text-[15px] font-semibold text-ink-2 underline underline-offset-4 hover:text-scan" onClick={() => { setBusy(true); try { sessionStorage.removeItem(RESUME_KEY); } catch { /* private mode */ } window.location.assign(home); }} disabled={busy}>
                 {/* Straight to the Studio (or where they were headed): no "Your page is live" card to click past. */}
                 Skip for now
               </button>
@@ -646,14 +688,17 @@ export default function RegisterFlow({ providers = [] }: { providers?: ProviderI
                   {artwork.pending && (
                     <p className="grid justify-items-start gap-2 text-[15px] text-ink-2">
                       <span className="sticker-badge">In review, usually within a day</span>
-                      Print it now. It opens for buyers once {artwork.title} is live.
+                      Print it now. Until then a scan says prints open soon, and we email you when {artwork.title} is live.
                     </p>
                   )}
-                  <p className="text-[16px] text-ink-2">
-                    Scan it: it opens <b className="text-ink">{artwork.title}</b>, ready to buy.
-                  </p>
-                  <Link href={`/studio/qr?art=${encodeURIComponent(artwork.slug)}`} className="btn btn-blue btn-lg">Style and print it</Link>
+                  {!artwork.pending && (
+                    <p className="text-[16px] text-ink-2">
+                      Scan it: it opens <b className="text-ink">{artwork.title}</b>, ready to buy.
+                    </p>
+                  )}
+                  <Link href={`/studio/print?pieces=${encodeURIComponent(artwork.slug)}`} className="btn btn-blue btn-lg">Print its code</Link>
                   <Link href={home} className="btn btn-ghost btn-lg">Go to my Studio</Link>
+                  <Link href={`/studio/qr?art=${encodeURIComponent(artwork.slug)}`} className="justify-self-start text-[14px] font-semibold text-scan underline-offset-2 hover:underline">Change its look</Link>
                   <p className="t-small">{!oauth?.emailVerified && <>Confirm your email with the link we sent to <b className="text-ink">{email.trim()}</b>. </>}We&apos;ll ask where to send money after your first sale.</p>
                 </div>
               </div>
@@ -696,7 +741,7 @@ function OAuthBanner({ p, onReset }: { p: PendingOAuth; onReset: () => void }) {
   );
 }
 
-function StepHead({ n, refEl, children }: { n: Step; refEl: React.RefObject<HTMLHeadingElement>; children: React.ReactNode }) {
+function StepHead({ n, refEl, children }: { n: Step; refEl: React.RefObject<HTMLHeadingElement | null>; children: React.ReactNode }) {
   return (
     <div className="grid gap-2">
       <span className="eyebrow">{n === 4 ? "Done" : `Step ${n} of 4`}</span>

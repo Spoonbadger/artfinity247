@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 
 const SITE = process.env.NEXT_PUBLIC_APP_URL || "https://theartfinity.com";
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   // Verification is a review queue like artwork moderation: support may decide.
   const { admin, denied } = await adminRoleGuard("moderation");
   if (denied) return denied;

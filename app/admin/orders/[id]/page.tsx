@@ -26,7 +26,8 @@ import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const params = await props.params;
   return { title: `Order ${orderNumber(params.id)}` };
 }
 
@@ -39,7 +40,8 @@ const at = (d: Date | string | null | undefined) =>
 
 type Event = { at: Date | null; title: string; detail?: React.ReactNode; tone: "done" | "warn" | "info" };
 
-export default async function AdminOrderPage({ params }: { params: { id: string } }) {
+export default async function AdminOrderPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await adminOrRedirect(`/admin/orders/${params.id}`);
   const o = await prisma.order.findUnique({
     where: { id: params.id },
@@ -134,7 +136,7 @@ export default async function AdminOrderPage({ params }: { params: { id: string 
         action={
           <>
             {o.shippingStatus === "pending" && (
-              <ActionButton url={statusUrl} body={{ shippingStatus: "shipped" }} label="Mark shipped" tone="blue" title="Mark shipped"
+              <ActionButton url={statusUrl} body={{ shippingStatus: "shipped" }} label="Mark shipped" tone={printerAuto() && printer.status !== "sent" ? "ghost" : "blue"} title="Mark shipped"
                 confirm="Marks it shipped and emails the buyer this tracking link."
                 fields={[
                   { name: "carrier", label: "Carrier", type: "select", defaultValue: "USPS", options: CARRIERS.map((c) => ({ value: c, label: c })) },
@@ -150,7 +152,7 @@ export default async function AdminOrderPage({ params }: { params: { id: string 
             <MoreMenu>
               {(paid || o.kind === "reprint") && printerAuto() && (
                 <ActionButton url={`/api/admin/orders/${o.id}/work-order`} label={printer.status === "sent" ? "Resend work order" : "Send work order"} title="Send the work order to the print lab?"
-                  confirm={printer.status === "sent" ? `It went out ${at(o.printerSentAt)}. Sending again can get it printed twice.` : "Sends the lab the original files and packing slip. They start printing."}
+                  confirm={printer.status === "sent" ? `It went out ${at(o.printerSentAt)}. Sending again can get it printed twice.` : printer.status === "held" ? `${printer.error} Send it only if you're printing it anyway instead of refunding the buyer.` : "Sends the lab the original files and packing slip. They start printing."}
                   confirmLabel="Send" done="Work order sent" />
               )}
               {paid && o.kind !== "bulk" && (
@@ -212,6 +214,7 @@ export default async function AdminOrderPage({ params }: { params: { id: string 
                   <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:flex-col sm:items-end">
                     {it.artworkId && <a href={`/api/admin/originals/${it.artworkId}?src=${encodeURIComponent(it.imageUrl || "")}`} className="text-[13px] font-semibold text-scan">Full-res file</a>}
                     {paid && o.kind !== "bulk" && !refund && (
+                      <MoreMenu>
                       <ActionButton url={url} body={{ action: "refund", itemId: it.id }} need="money" label="Mark refunded" tone="danger" title={`Record a refund for “${it.title || "this print"}”?`}
                         confirm={<>
                           <p className="font-semibold text-ink">Records the refund only. Refund the buyer {usd(b.lineTotal)} plus tax in Stripe yourself.</p>
@@ -228,6 +231,7 @@ export default async function AdminOrderPage({ params }: { params: { id: string 
                           { name: "reason", label: "Reason", type: "select", required: true, defaultValue: "", options: [{ value: "", label: "Pick one…" }, ...REFUND_REASONS.map((r) => ({ value: r, label: REFUND_REASON_LABEL[r] }))] },
                           { name: "note", label: "Note", type: "textarea", placeholder: "e.g. Arrived damaged, buyer didn't want a reprint" },
                         ]} confirmLabel="Record refund" done="Refund recorded" />
+                      </MoreMenu>
                     )}
                     {refund && (
                       <ActionButton url={url} body={{ action: "refund_undo", itemId: it.id }} need="money" label="Undo refund" title="Cancel this refund record?"
@@ -272,8 +276,8 @@ export default async function AdminOrderPage({ params }: { params: { id: string 
             <p className="eyebrow mt-1">Ship to</p>
             <p className="whitespace-pre-line text-ink-2">{o.shippingAddress?.split(", ").join("\n") || "No address"}</p>
             <p className="eyebrow mt-1">Printer</p>
-            <p className={cn("text-ink-2", printer.status === "failed" && "font-semibold text-coral")}>
-              {printer.status === "sent" ? `Work order sent ${at(printer.at)}` : printer.status === "failed" ? `Failed: ${printer.error}` : printer.status === "sending" ? "Sending…" : o.sentToPrinter ? "Marked sent by hand" : "Not sent"}
+            <p className={cn("text-ink-2", (printer.status === "failed" || printer.status === "held") && "font-semibold text-coral")}>
+              {printer.status === "sent" ? `Work order sent ${at(printer.at)}` : printer.status === "failed" ? `Failed: ${printer.error}` : printer.status === "sending" ? "Sending…" : printer.status === "held" && !o.sentToPrinter ? `Held: ${printer.error} Refund the buyer, or send it by hand.` : o.sentToPrinter ? "Marked sent by hand" : "Not sent"}
               {o.printerRef && printer.status === "sent" && !prodigiId ? ` · ref ${o.printerRef}` : ""}
             </p>
             {prodigiId && (

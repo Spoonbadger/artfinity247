@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { compare, hash } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireUser, signAuthToken } from "@/lib/auth";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
 
   // Keyed per artist (and per IP) so guessing the current password is slow.
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!rateLimit(`change-password:${user.id}`) || !rateLimit(`change-password-ip:${ip}`)) {
+  if (!(await rateLimitAsync(`change-password:${user.id}`)) || !(await rateLimitAsync(`change-password-ip:${ip}`))) {
     return NextResponse.json({ error: "Too many tries. Wait a minute and try again.", code: "rate_limited" }, { status: 429 });
   }
 

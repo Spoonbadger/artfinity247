@@ -2,7 +2,7 @@
 // A buyer reports a damaged, misprinted or wrong print from the signed help link (lib/reprints.ts).
 // Saves the request for admin (/admin/reprints) and emails the buyer that we got it.
 import { NextRequest, NextResponse } from "next/server";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { createRequest, ReprintError, verifyHelp } from "@/lib/reprints";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   if (!input || typeof input !== "object") return bad("Send the request as JSON.");
   const orderId = typeof input.orderId === "string" ? input.orderId : "";
   if (!verifyHelp(orderId, input.t)) return bad("This link isn't valid. Use the link in your email from Artfinity.", 403);
-  if (!rateLimit(`help:${orderId}`, 8, 10 * 60_000) || !rateLimit(`help-ip:${ip}`, 30, 10 * 60_000)) {
+  if (!(await rateLimitAsync(`help:${orderId}`, 8, 10 * 60_000)) || !(await rateLimitAsync(`help-ip:${ip}`, 30, 10 * 60_000))) {
     return bad("That's a lot of tries. Give it a few minutes.", 429);
   }
   try {

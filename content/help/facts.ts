@@ -6,7 +6,7 @@ import { breakdown, money } from "@/lib/earnings";
 import { FREE_SPLIT, PRO, REFERRALS, pct, proPrice } from "@/lib/plans";
 import { LATE_AFTER_DAYS, PAYOUT_DAY_OF_MONTH, RETURN_WINDOW_DAYS } from "@/lib/balance";
 import { PRINT_BUSINESS_DAYS, SHIP_BUSINESS_DAYS } from "@/lib/delivery";
-import { BULK_HANDLING_FEE_CENTS, BULK_SIZES, BULK_SIZE_KEY, BULK_TIERS, bulkUnitCost } from "@/lib/bulk";
+import { BULK_HANDLING_FEE_CENTS, BULK_SIZES, BULK_SIZE_KEY, BULK_TIERS_ON, bulkUnitCost } from "@/lib/bulk";
 import { LEGACY_MAX_PCT, LEGACY_UNTIL } from "@/lib/scanSign";
 import { EDITION_MAX, EDITION_MIN, LAST_FEW } from "@/lib/editionFormat";
 import { MEDALS } from "@/lib/medals";
@@ -112,7 +112,8 @@ export { MAX_PINNED };
 
 // ---------- Bulk ----------
 export const BULK_FEE = money(BULK_HANDLING_FEE_CENTS);
-export const BULK_TIER_TEXT = list([...BULK_TIERS].sort((a, b) => a.min - b.min).map((t) => `${t.pct}% off at ${t.min}+ prints`));
+/** "" while no volume discount is on (lib/bulk.ts BULK_TIERS_ON). */
+export const BULK_TIER_TEXT = list([...BULK_TIERS_ON].sort((a, b) => a.min - b.min).map((t) => `${t.pct}% off at ${t.min}+ prints`));
 export const BULK_TABLE = [
   "| Size | Unframed, each | Framed, each |",
   "|---|---|---|",

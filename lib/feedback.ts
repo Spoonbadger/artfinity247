@@ -43,7 +43,7 @@ const FIXES: Record<string, Fix> = {
   infinity_required: { label: "Get Infinity", href: "/studio/infinity?start=1" },
   daily_limit: { label: "See followers", href: "/studio/followers" },
   // Money, account and sign-in (Money / Account folders)
-  no_sales: { label: "Print a QR code", href: "/studio/qr" },
+  no_sales: { label: "Print a QR code", href: "/studio/print" },
   no_art: { label: "Add your first piece", href: "/studio/art/new" },
   no_views: { label: "Open Share kit", href: "/studio/share" },
   no_views_range: { label: "See 90 days", href: "/studio/analytics?range=90" },

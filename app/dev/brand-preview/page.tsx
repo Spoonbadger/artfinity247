@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { C_FAMILY, EARLIER } from "./palettes";
 import { CompareStrip, PaletteBlock } from "./sample";
 
@@ -16,6 +17,8 @@ export const metadata: Metadata = {
 };
 
 export default function BrandPreviewPage() {
+  // A working page for choosing colours: on the live site it doesn't exist. Previews and local dev still show it.
+  if (process.env.VERCEL_ENV === "production") notFound();
   return (
     <main id="main" tabIndex={-1} className="min-h-screen overflow-x-hidden bg-wall">
       <div className="mx-auto grid max-w-[1120px] gap-10 px-4 py-10 sm:px-6 md:py-14">

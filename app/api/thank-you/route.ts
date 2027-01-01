@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { helpPath } from "@/lib/reprints";
 import { certPathsFor } from "@/lib/certificates";
 import Stripe from "stripe";
+import { artistIdsForOrder, followFromCheckout } from "@/lib/followers";
 
 export const dynamic = "force-dynamic"
 export const runtime = 'nodejs'
@@ -61,7 +62,32 @@ export async function GET(req: NextRequest) {
   // Limited-edition lines: a signed link to the printable certificate of authenticity (lib/certificates.ts).
   const certs = order.paymentStatus === "paid" ? await certPathsFor(order.items.map((i: { id: string }) => i.id)) : new Map<string, string>()
   const items = order.items.map((i: { id: string }) => ({ ...i, certPath: certs.get(i.id) ?? null }))
-  return NextResponse.json({ ...order, items, helpPath: shipped ? helpPath(order.id) : null })
+  return NextResponse.json({ ...order, items, helpPath: shipped ? helpPath(order.id) : null, following: await followsAll(order.id, order.email) })
+}
+
+/** True when the buyer's email already follows every artist in the order (ticked at checkout, or followed before). */
+async function followsAll(orderId: string, email: string | null) {
+  if (!email) return false
+  const ids = Array.from(new Set((await artistIdsForOrder(orderId)).filter(Boolean) as string[]))
+  if (!ids.length) return false
+  const n = await prisma.follower.count({ where: { artistId: { in: ids }, email: { equals: email, mode: "insensitive" }, confirmedAt: { not: null }, unsubscribedAt: null } })
+  return n >= ids.length
+}
+
+/**
+ * POST { session_id }: the buyer taps "Email me new work" on the thank-you page. Holding the session id of a paid
+ * order stands in for the buyer, and the email is the one they just paid with, so it's a confirmed follow with no
+ * second email, the same as the checkout tick (lib/followers.ts).
+ */
+export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => null)
+  const sessionId = typeof body?.session_id === "string" ? body.session_id : ""
+  if (!sessionId) return NextResponse.json({ error: "Missing order." }, { status: 400 })
+  const order = await prisma.order.findUnique({ where: { stripeSessionId: sessionId }, select: { id: true, email: true, paymentStatus: true, kind: true, shippingName: true } })
+  if (!order || order.paymentStatus !== "paid" || order.kind === "bulk" || !order.email) return NextResponse.json({ error: "We couldn't find that order." }, { status: 404 })
+  const n = await followFromCheckout(order.email, await artistIdsForOrder(order.id), order.shippingName)
+  if (!n) return NextResponse.json({ error: "Something went wrong. Try again." }, { status: 400 })
+  return NextResponse.json({ following: true })
 }
 /**
  * No order for this session yet: "pending" while the webhook is on its way, "failed" when the payment never went

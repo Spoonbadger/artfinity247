@@ -60,7 +60,7 @@ export default async function ScanningPage() {
               </div>
             ) : (
               <div className="mt-7 grid gap-3">
-                <p className="text-[16px] font-semibold">Coming soon — join the waitlist.</p>
+                <p className="text-[16px] font-semibold">Coming soon. Join the waitlist.</p>
                 <Waitlist source="public" />
               </div>
             )}

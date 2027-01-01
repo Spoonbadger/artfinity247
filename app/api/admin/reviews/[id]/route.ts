@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 
 const guard = () => adminRoleGuard("reviews");
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, denied } = await guard();
   if (denied) return denied;
   const { status } = await req.json().catch(() => ({}));
@@ -29,7 +30,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json({ ok: true, review });
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, denied } = await guard();
   if (denied) return denied;
   const was = await prisma.review.findUnique({ where: { id: params.id }, select: { artistId: true, rating: true, buyerName: true, body: true, orderItem: { select: { orderId: true } } } });

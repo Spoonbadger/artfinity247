@@ -17,7 +17,8 @@ const find = (p: { section: string; slug: string }) => {
   return a && a.section === p.section ? a : undefined;
 };
 
-export function generateMetadata({ params }: { params: { section: string; slug: string } }): Metadata {
+export async function generateMetadata(props: { params: Promise<{ section: string; slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const a = find(params);
   if (!a) return {};
   return {
@@ -30,7 +31,8 @@ export function generateMetadata({ params }: { params: { section: string; slug: 
 
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");
 
-export default function HelpArticlePage({ params }: { params: { section: string; slug: string } }) {
+export default async function HelpArticlePage(props: { params: Promise<{ section: string; slug: string }> }) {
+  const params = await props.params;
   const a = find(params);
   if (!a) notFound();
   const s = sectionById(a.section)!;

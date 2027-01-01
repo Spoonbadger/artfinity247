@@ -203,6 +203,14 @@ export default function ReviewForm({ orderId, token, items, defaultName, default
   const [editingName, setEditingName] = useState(false);
   const [done, setDone] = useState<Set<string>>(() => new Set(items.filter((i) => i.existing).map((i) => i.id)));
   const [justSaved, setJustSaved] = useState(false);
+  // One tap after the review: the buyer's own email follows the artist(s), no confirm email (app/api/reviews/follow).
+  const [follow, setFollow] = useState<"idle" | "busy" | "on" | "error">("idle");
+  const followArtists = async () => {
+    if (follow === "busy" || follow === "on") return;
+    setFollow("busy");
+    const res = await fetch("/api/reviews/follow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId, t: token }) }).catch(() => null);
+    setFollow(res?.ok ? "on" : "error");
+  };
 
   const reviewable = items.filter((i) => i.listed);
   const allDone = reviewable.length > 0 && reviewable.every((i) => done.has(i.id));
@@ -257,10 +265,19 @@ export default function ReviewForm({ orderId, token, items, defaultName, default
             {artists.length === 1 ? `${artists[0][1]} gets an email about it. It really does make their week.` : "The artists get an email about it. It really does make their week."}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
+            {artists.length > 0 && (
+              <button type="button" onClick={followArtists} disabled={follow === "busy" || follow === "on"} aria-live="polite" className={follow === "on" ? "btn btn-ghost" : "btn btn-blue"}>
+                {follow === "on"
+                  ? (artists.length === 1 ? `You follow ${artists[0][1].split(" ")[0]} ✓` : "You follow them ✓")
+                  : follow === "busy" ? "Following…"
+                  : artists.length === 1 ? `Email me new work by ${artists[0][1].split(" ")[0]}` : "Email me their new work"}
+              </button>
+            )}
             {artists.map(([slug, artistName]) => (
               <Link key={slug} href={`/@${slug}`} className="btn btn-ghost">See more by {artistName.split(" ")[0]}</Link>
             ))}
           </div>
+          {follow === "error" && <p role="alert" className="text-[14px] font-semibold text-coral">We couldn&apos;t follow just now. Try again.</p>}
         </section>
       )}
     </div>

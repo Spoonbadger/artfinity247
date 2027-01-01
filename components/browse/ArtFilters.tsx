@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { UrlFilter, UrlSort } from "@/components/browse/UrlSort";
 import { ART_SORTS, PRICE_BANDS, PRINT_SIZE_KEYS } from "@/components/browse/sortOptions";
 import { SIZE_LABEL, sizeInches } from "@/components/art/pricing";
+import AiArtToggle from "@/components/browse/AiArtToggle";
 
 type City = { slug: string; label: string; pieces: number };
 
@@ -23,6 +24,7 @@ export default function ArtFilters({
   storageKey = "browse.art",
   filters = false,
   artists = [],
+  showAi,
 }: {
   action?: string;
   q?: string;
@@ -35,6 +37,8 @@ export default function ArtFilters({
   /** Show price, size and artist filters. */
   filters?: boolean;
   artists?: { slug: string; name: string }[];
+  /** Adds the "Show AI art" switch, with its current state (a session cookie). */
+  showAi?: boolean;
 }) {
   const params = useSearchParams();
   // keep the other choices when the search changes
@@ -51,6 +55,7 @@ export default function ArtFilters({
       </form>
       <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:justify-end">
         <UrlSort storageKey={storageKey} options={ART_SORTS} fallback="newest" />
+        {showAi !== undefined && <AiArtToggle on={showAi} variant="inline" />}
         {filters && (
           <>
             <UrlFilter param="price" label="Price" options={PRICE_OPTIONS} />

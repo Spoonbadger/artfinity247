@@ -9,6 +9,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { resend } from "@/lib/resend";
 import { emailHtml } from "@/lib/artistEmails";
+import { TWO_STEP_OFF } from "@/lib/twoStep";
 import { ROLE_BLURB, ROLE_LABEL, asAdminRole, isAdminRole, type AdminRole } from "@/lib/adminCaps";
 
 export const INVITE_DAYS = 7;
@@ -165,13 +166,23 @@ export async function removeAdmin(targetId: string) {
   });
 }
 
+/** For a teammate who lost their phone and recovery codes: turns two-step login off and signs them out everywhere. */
+export async function resetTwoStep(targetId: string, byId: string) {
+  if (targetId === byId) throw new TeamError("Turn off your own on Settings, Two-step login.", 409);
+  return prisma.$transaction(async (tx) => {
+    const m = await teamMember(tx, targetId);
+    await tx.artist.update({ where: { id: m.id }, data: { ...TWO_STEP_OFF, sessionVersion: { increment: 1 } } });
+    return m;
+  });
+}
+
 /** Team list with each admin's last action (from the audit log). */
 export async function listTeam() {
   const [members, invites] = await Promise.all([
     prisma.artist.findMany({
       where: { role: "ADMIN" },
       orderBy: { createdAt: "asc" },
-      select: { id: true, email: true, first_name: true, last_name: true, artist_name: true, name: true, adminRole: true, createdAt: true, emailVerifiedAt: true, suspendedAt: true, closedAt: true },
+      select: { id: true, email: true, first_name: true, last_name: true, artist_name: true, name: true, adminRole: true, createdAt: true, emailVerifiedAt: true, suspendedAt: true, closedAt: true, totpEnabledAt: true },
     }),
     prisma.adminInvite.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
   ]);
@@ -184,7 +195,7 @@ export async function listTeam() {
   return {
     members: members.map((m) => ({
       id: m.id, email: m.email, name: [m.first_name, m.last_name].filter(Boolean).join(" ") || m.artist_name || m.name,
-      role: asAdminRole(m.adminRole), joined: m.createdAt, verified: !!m.emailVerifiedAt, blocked: !!(m.suspendedAt || m.closedAt),
+      role: asAdminRole(m.adminRole), joined: m.createdAt, verified: !!m.emailVerifiedAt, blocked: !!(m.suspendedAt || m.closedAt), twoStep: !!m.totpEnabledAt,
       lastAction: lastBy.get(m.id)?.at ?? null, actions: lastBy.get(m.id)?.count ?? 0,
     })),
     invites: invites.map((i) => ({ id: i.id, email: i.email, role: asAdminRole(i.role), state: inviteState(i), createdAt: i.createdAt, expiresAt: i.expiresAt, invitedBy: inviterEmail.get(i.invitedBy) ?? "—" })),

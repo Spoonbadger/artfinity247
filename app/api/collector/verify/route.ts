@@ -1,7 +1,7 @@
 // POST /api/collector/verify { t } → { next } and the collector-token cookie. The emailed link opens /collector/verify,
 // which posts here (a POST, so link scanners that open emails can't use up the one-time link).
 import { NextResponse } from "next/server";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { COLLECTOR_COOKIE, consumeLink, saveToWishlist, sessionCookieOptions, signSession } from "@/lib/collector";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ const REASON = {
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!rateLimit(`collector-verify:${ip}`, 20, 15 * 60_000)) return NextResponse.json({ error: "Too many tries. Give it a few minutes." }, { status: 429 });
+  if (!(await rateLimitAsync(`collector-verify:${ip}`, 20, 15 * 60_000))) return NextResponse.json({ error: "Too many tries. Give it a few minutes." }, { status: 429 });
   const body = (await req.json().catch(() => ({}))) as { t?: unknown };
   const r = await consumeLink(body.t);
   if (!r.ok) return NextResponse.json({ error: REASON[r.reason], reason: r.reason }, { status: 400 });

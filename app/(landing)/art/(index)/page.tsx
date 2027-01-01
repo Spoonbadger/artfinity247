@@ -3,14 +3,18 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import ArtSearch from "@/components/browse/ArtSearch";
 import { ArtGrid } from "@/components/browse/ArtCard";
+import CodeNote from "@/components/qr/CodeNote";
 import PageHead, { EmptyCanvas, Pager } from "@/components/browse/PageHead";
-import { artSort, getArt, getArtists, getCities, priceBand, PRINT_SIZE_KEYS } from "@/components/browse/data";
+import { artSort, getArt, getCities, priceBand, PRINT_SIZE_KEYS } from "@/components/browse/data";
 import { SIZE_LABEL } from "@/components/art/pricing";
+import { prisma } from "@/lib/prisma";
+import { showAiArt } from "@/lib/aiUse.server";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Browse art", description: "Prints of original art from independent artists, made to order." };
+export const metadata: Metadata = { alternates: { canonical: "/art" }, title: "Browse art", description: "Prints of original art from independent artists, made to order." };
 
-export default async function ArtPage({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function ArtPage(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const q = (searchParams.q || "").trim().slice(0, 80) || undefined;
   const city = searchParams.city || undefined;
   const sort = artSort(searchParams.sort);
@@ -28,14 +32,13 @@ export default async function ArtPage({ searchParams }: { searchParams: Record<s
   const size = (PRINT_SIZE_KEYS as string[]).includes(searchParams.size || "") ? searchParams.size : undefined;
   const artist = searchParams.artist?.slice(0, 60) || undefined;
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
+  const showAi = await showAiArt();
 
-  const started = performance.now();
-  const [{ art, total, pages }, cities, artists] = await Promise.all([
-    getArt({ q, city, sort, page, size, artistSlug: artist, verified, minCents: min != null ? min * 100 : undefined, maxCents: max != null ? max * 100 + 99 : undefined }),
+  const [{ art, total, pages }, cities, artistRow] = await Promise.all([
+    getArt({ q, city, sort, page, size, artistSlug: artist, verified, showAi, minCents: min != null ? min * 100 : undefined, maxCents: max != null ? max * 100 + 99 : undefined }),
     getCities(),
-    getArtists({ pieces: 0, sort: "az" }),
+    artist ? prisma.artist.findUnique({ where: { slug: artist }, select: { name: true, artist_name: true } }) : null,
   ]);
-  const seconds = (performance.now() - started) / 1000;
   const filtered = !!(q || city || min != null || max != null || size || artist || verified);
 
   const current: Record<"q" | "city" | "price" | "min" | "max" | "size" | "artist" | "verified", string | undefined> = {
@@ -65,13 +68,14 @@ export default async function ArtPage({ searchParams }: { searchParams: Record<s
     (min != null || max != null) && { label: min != null && max != null ? `$${min} to $${max}` : min != null ? `$${min} and up` : `Up to $${max}`, href: build({ price: undefined, min: undefined, max: undefined }) },
     verified && { label: "Verified artists", href: build({ verified: undefined }) },
     size && { label: SIZE_LABEL[size as keyof typeof SIZE_LABEL] ?? size, href: build({ size: "" }) },
-    artist && { label: artists.find((a) => a.slug === artist)?.name ?? artist, href: build({ artist: "" }) },
+    artist && { label: artistRow?.artist_name || artistRow?.name || artist, href: build({ artist: "" }) },
   ].filter(Boolean) as { label: string; href: string }[];
 
   return (
     <div className="pb-20">
+      {searchParams.code === "unknown" && <CodeNote kind="unknown" />}
       <PageHead title="Browse art">
-        <ArtSearch q={q} cities={cities.map((c) => ({ slug: c.slug, name: c.name, pieces: c.pieces }))} priceMin={min != null ? String(min) : undefined} priceMax={max != null ? String(max) : undefined} />
+        <ArtSearch q={q} cities={cities.map((c) => ({ slug: c.slug, name: c.name, pieces: c.pieces }))} priceMin={min != null ? String(min) : undefined} priceMax={max != null ? String(max) : undefined} showAi={showAi} />
       </PageHead>
 
       {chips.length > 0 && (
@@ -97,7 +101,7 @@ export default async function ArtPage({ searchParams }: { searchParams: Record<s
         <Pager page={page} pages={pages} href={href} />
         {total > 0 && (
           <p className="t-small mt-12 text-center">
-            <span className="num">{total.toLocaleString()}</span> {total === 1 ? "piece" : "pieces"} found in <span className="num">{seconds < 0.1 ? Math.max(seconds, 0.001).toFixed(3) : seconds.toFixed(2)}</span> seconds
+            <span className="num">{total.toLocaleString()}</span> {total === 1 ? "piece" : "pieces"}
           </p>
         )}
       </section>

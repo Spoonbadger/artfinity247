@@ -3,7 +3,7 @@
 // Creates the review, or updates it within the 30-day edit window. Reviews with links or rough words are held as "flagged".
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitAsync } from "@/lib/rateLimit";
 import { alertIfFlagged, canEdit, moderate, notifyArtistOfReview, reviewState, shortName, verifyReview } from "@/lib/reviews";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   const orderId = typeof input.orderId === "string" ? input.orderId : "";
   if (!verifyReview(orderId, input.t)) return bad("This review link isn't valid. Use the button in your email.", 403);
   // Per link and per address: plenty for editing a few items, not enough to spam.
-  if (!rateLimit(`review:${orderId}`, 20, 10 * 60_000) || !rateLimit(`review-ip:${ip}`, 40, 10 * 60_000)) {
+  if (!(await rateLimitAsync(`review:${orderId}`, 20, 10 * 60_000)) || !(await rateLimitAsync(`review-ip:${ip}`, 40, 10 * 60_000))) {
     return bad("That's a lot of saves. Try again in a few minutes.", 429);
   }
 

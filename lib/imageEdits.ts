@@ -29,8 +29,11 @@ export type ImageEdits = {
   crop: Rect | null;
 };
 
-/** What an artwork stores (Artwork.imageEdits): the edits plus the untouched upload they were applied to. */
-export type StoredEdits = ImageEdits & { v: 1; source: string; sourceW: number; sourceH: number };
+/**
+ * What an artwork stores (Artwork.imageEdits): the edits plus the untouched upload they were applied to. `sig` is the
+ * server's proof that the artwork's image came from that upload (lib/printSign.ts signEdit); older rows have none.
+ */
+export type StoredEdits = ImageEdits & { v: 1; source: string; sourceW: number; sourceH: number; sig?: string };
 
 export const MAX_ANGLE = 10;
 export const NO_EDITS: ImageEdits = { rotate: 0, corners: null, aspect: null, angle: 0, crop: null };
@@ -84,7 +87,7 @@ export function parseStored(raw: unknown): StoredEdits | null {
   const e = parseEdits(raw);
   const r = raw as Record<string, unknown> | null;
   if (!e || !r || typeof r.source !== "string" || !r.source) return null;
-  return { ...e, v: 1, source: r.source, sourceW: Number(r.sourceW) || 0, sourceH: Number(r.sourceH) || 0 };
+  return { ...e, v: 1, source: r.source, sourceW: Number(r.sourceW) || 0, sourceH: Number(r.sourceH) || 0, ...(typeof r.sig === "string" ? { sig: r.sig } : {}) };
 }
 
 export function quadArea(q: Quad): number {

@@ -8,7 +8,8 @@ import { printerState, sendWorkOrder } from "@/lib/printer";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, denied } = await adminRoleGuard("orders");
   if (denied) return denied;
   const r = await sendWorkOrder(params.id, { force: true });

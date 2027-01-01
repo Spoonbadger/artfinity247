@@ -11,7 +11,11 @@ import PrintButton from "../PrintButton";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Certificate of authenticity", robots: { index: false, follow: false } };
 
-export default async function CertificatePage({ params, searchParams }: { params: { id: string }; searchParams: { t?: string } }) {
+export default async function CertificatePage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   if (!verifyCert(params.id, searchParams.t)) notFound();
   const certs = await certificatesFor(params.id);
   if (!certs.length) notFound();

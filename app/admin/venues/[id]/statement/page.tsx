@@ -14,7 +14,11 @@ export const metadata: Metadata = { title: "Venue statement" };
 
 const day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-export default async function VenueStatementPage({ params, searchParams }: { params: { id: string }; searchParams: { month?: string } }) {
+export default async function VenueStatementPage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ month?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   await adminRoleOrRedirect(`/admin/venues/${params.id}`);
   const report = await venueReport(params.id);
   if (!report) notFound();

@@ -6,7 +6,7 @@
 // same thing twice, and reopen: false so an admin's manual "resolve" sticks.
 import { prisma } from "@/lib/prisma";
 import { alertKey, raiseAlert, resolveAlerts, type RaiseAlertInput } from "@/lib/alerts";
-import { orderNumber } from "@/lib/printer";
+import { isHeld, orderNumber } from "@/lib/printer";
 import { addBusinessDays } from "@/lib/delivery";
 import { TRACKING_SUBJECT } from "@/lib/tracking";
 import { noTrackingKey, shippedDates } from "@/lib/shipping";
@@ -29,11 +29,11 @@ export async function sweepStuckOrders(ctx: JobContext): Promise<JobResult> {
   // 1) Paid, never sent to the printer.
   const notSent = await prisma.order.findMany({
     where: { ...printable, shippingStatus: "pending", sentToPrinter: false, printerSentAt: null, createdAt: { lt: new Date(now.getTime() - NOT_SENT_HOURS * 3_600_000) } },
-    select: { id: true, createdAt: true, shippingName: true, kind: true },
+    select: { id: true, createdAt: true, shippingName: true, kind: true, printerRef: true },
     take: 500,
   });
   for (const o of notSent) {
-    want.push({ kind: "order_stuck", key: alertKey.orderStuck(o.id), title: `${who(o)} not sent to the printer (paid ${day(o.createdAt)})`, link: `/admin/orders/${o.id}`, severity: "normal" });
+    want.push({ kind: "order_stuck", key: alertKey.orderStuck(o.id), title: `${who(o)} ${isHeld(o.printerRef) ? "held back from the printer, a limited edition print had sold out: refund the buyer or send it by hand" : "not sent to the printer"} (paid ${day(o.createdAt)})`, link: `/admin/orders/${o.id}`, severity: "normal" });
   }
 
   // 2) At the lab, no tracking after 5 business days.

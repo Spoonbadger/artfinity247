@@ -16,7 +16,8 @@ import { pdfHeaders } from "../../../../qr/art";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { admin, denied } = await adminRoleGuard("orders");
   if (denied) return denied;
   const format = req.nextUrl.searchParams.get("format");

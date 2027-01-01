@@ -48,6 +48,7 @@ export default async function TeamPage() {
               <Link href={`/admin/artists/${m.id}`} className="truncate font-semibold text-ink no-underline hover:text-scan">{m.name}</Link>
               {self && <span className="text-[13px] font-semibold text-ink-2">you</span>}
               {!m.verified && <Pill tone="amber">Email not confirmed</Pill>}
+              {!m.twoStep && <Pill tone="amber">No two-step login</Pill>}
               {m.blocked && <Pill tone="red">Suspended or closed</Pill>}
             </span>
             <span className="block truncate text-[13px] text-ink-2">{m.email}</span>
@@ -72,6 +73,13 @@ export default async function TeamPage() {
                 confirm={<>Their account goes back to a regular artist account and they&apos;re signed out everywhere. {self ? "You lose admin access right away." : "You can invite them again later."}</>}
                 confirmLabel={self ? "Leave" : "Remove"} done="Removed"
               />
+              {m.twoStep && !self && (
+                <ActionButton
+                  url="/api/admin/team" body={{ action: "reset_two_step", artistId: m.id }} need="team" tone="danger" label="Reset two-step login" title={`Reset ${m.name}'s two-step login?`}
+                  confirm="Only for a lost phone. Check it's really them first, by phone or in person. They're signed out everywhere and can log in with just their password until they set it up again."
+                  confirmLabel="Reset" done="Two-step login reset"
+                />
+              )}
               {lastOwner && <span className="t-small px-2">Last owner: make someone else an owner first.</span>}
             </MoreMenu>
           </div>

@@ -49,7 +49,7 @@ export default async function CustomersPage() {
         <EmptyState
           title="No customers yet"
           body="Buyers show up here with their orders and a spot for thank-you notes. Most first sales start with a QR code by the painting."
-          action={{ label: "Print a QR code", href: "/studio/qr" }}
+          action={{ label: "Print a QR code", href: "/studio/print" }}
           secondary={{ label: "Set up buyer emails", href: "/studio/emails" }}
           help={{ label: "How customers work", href: "/help/growing/customers" }}
         />

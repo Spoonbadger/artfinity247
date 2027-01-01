@@ -1,0 +1,35 @@
+/* The hero photo (public/photos/home/README.md) has see-through openings: the paper in the frame, the wall label and five small frames on the far walls.
+   The real artwork and its real label sit behind the photo and show through, with the room's light on them.
+   Every number below is measured from the photo, so change them together with it. */
+.wall { position: absolute; inset: 0; z-index: -20; container-type: size; overflow: hidden; }
+
+/* Like object-fit: cover with object-position --x --y, but the layers inside keep their place on the photo. */
+.stage {
+  --r: 1300 / 2480; --x: 70%; --y: 0%;
+  --art-x: 56.942%; --art-y: 18.911%; --art-w: 40.7%; --art-m: matrix(.99973, .02314, -.01742, .99985, 0, 0);
+  --label-x: 47.115%; --label-y: 39.556%; --label-w: 24.9%; --label-m: matrix(.99998, .00625, -.00549, .99998, 0, 0);
+  --w: max(100cqw, 100cqh * var(--r));
+  position: absolute; aspect-ratio: var(--r); width: var(--w);
+  left: var(--x); top: var(--y); transform: translate(calc(var(--x) * -1), calc(var(--y) * -1));
+}
+@media (min-width: 640px) {
+  .stage {
+    --r: 3830 / 1545; --x: 100%; --y: 40%;
+    --art-x: 80.17%; --art-y: 41.019%; --art-w: 13.8%; --art-m: matrix(.99975, .02215, -.01668, .99986, 0, 0);
+    --label-x: 93.988%; --label-y: 43.188%; --label-w: 8.32%; --label-m: matrix(.99999, .00477, -.0028, 1, 0, 0);
+  }
+}
+.photo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.paper, .label { position: absolute; display: block; translate: -50% -50%; }
+.paper { left: var(--art-x); top: var(--art-y); width: var(--art-w); aspect-ratio: .787; transform: var(--art-m); background: #fff; container-type: inline-size; }
+.label { left: var(--label-x); top: var(--label-y); width: var(--label-w); aspect-ratio: 1.75; transform: var(--label-m); background: #fff; }
+.label svg { display: block; width: 100%; height: 100%; }
+
+/* A white mat, so a piece of any shape is shown whole. */
+.mat { position: absolute; inset: 6cqw; display: grid; place-items: center; }
+.mat img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; box-shadow: 0 0 0 .35cqw #e9e6df, 0 0 1.2cqw .2cqw rgb(21 22 27 / .22); }
+
+/* Pieces in the background, as out of focus as the people in front of them. */
+.far { display: none; position: absolute; max-width: none; translate: -50% -50%; object-fit: cover; background: #fff; filter: blur(calc(var(--w) * .0014)); }
+@media (min-width: 640px) { .far { display: block; } }

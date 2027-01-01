@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-export async function GET(req: NextRequest, { params }: { params: { orderId: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ orderId: string }> }) {
+  const params = await props.params;
   const q = req.nextUrl.searchParams;
   if (!verifyPrinterLink(`slip:${params.orderId}`, q.get("e"), q.get("t"))) {
     return NextResponse.json({ error: "This link is invalid or has expired." }, { status: 403 });
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest, { params }: { params: { orderId: str
     .map((i) => `<tr><td><b>${esc(i.title)}</b><div class="m">${esc(i.artist)}</div></td><td>${esc(i.size)}, ${esc(i.inches)}<div class="m">${esc(i.frame)}</div></td><td class="r">${i.quantity}</td></tr>`)
     .join("");
   const notes = wo.parcelNotes
-    .map((n) => `<figure><blockquote>${esc(n.body.trim()).replace(/\n/g, "<br>")}</blockquote><figcaption>— ${esc(n.artist)}</figcaption></figure>`)
+    .map((n) => `<figure><blockquote>${esc(n.body.trim()).replace(/\n/g, "<br>")}</blockquote><figcaption>${esc(n.artist)}</figcaption></figure>`)
     .join("");
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Packing slip #${wo.number}</title>

@@ -24,7 +24,7 @@ export default function ProCard({ active, proUntil }: { active: boolean; proUnti
       <BrushStroke className="pointer-events-none absolute -right-6 -top-2 h-10 w-56 rotate-[-4deg] opacity-90" color="var(--af-sticker)" />
       <span className="relative grid gap-0.5">
         <b className="display text-[26px] leading-none !text-white">Go Infinity</b>
-        <span className="text-[13.5px] text-white/75">{pct(PRO.split)} of profit, auto videos, automations. {proPrice()}/mo.</span>
+        <span className="text-[13.5px] text-white/75">{pct(PRO.split)} of profit and auto videos. {proPrice()}/mo.</span>
       </span>
       <span className="relative flex flex-wrap items-center gap-x-4 gap-y-2">
         <StartInfinityButton className="btn btn-sticker btn-sm min-h-[44px] md:min-h-0" included includedClassName="!text-white hover:!text-white" />

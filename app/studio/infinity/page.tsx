@@ -66,7 +66,10 @@ function planStatus(v: BillingView, daysLeft: number): { head: string; line: str
   }
 }
 
-export default async function ProPage({ searchParams }: { searchParams?: { billing?: string; session_id?: string; start?: string; interval?: string } }) {
+export default async function ProPage(
+  props: { searchParams?: Promise<{ billing?: string; session_id?: string; start?: string; interval?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const artist = await requireArtist("/studio/infinity");
   const now = new Date();
   // Back from Stripe Checkout: turn Infinity on now rather than waiting for the webhook.
@@ -101,7 +104,7 @@ export default async function ProPage({ searchParams }: { searchParams?: { billi
 
   const adds = planFeatures().filter((f) => f.free !== true);
   const plain = (f: (typeof adds)[number]) => (f.label === "Share of profit" ? `${typeof f.pro === "string" ? f.pro : pct(PRO.split)} of profit, up from ${pct(FREE_SPLIT)}` : f.label);
-  const featureHref: Record<string, string> = { "Auto videos": "/studio/share", Automations: "/studio/automations" };
+  const featureHref: Record<string, string> = { "Auto videos": "/studio/share" };
 
   return (
     <StudioPage
@@ -118,7 +121,7 @@ export default async function ProPage({ searchParams }: { searchParams?: { billi
         <>
           <PaymentReturn kind={plan.active ? "paid" : "info"} message={plan.active ? `You're on ${PRO.name}` : "Payment received"} description={plan.active ? `${pct(PRO.split)} of profit from today.` : `${PRO.name} turns on in a moment.`} strip={["billing", "session_id"]} />
           <p role="status" className="rounded-xl border-[1.5px] border-earned bg-earned-soft px-4 py-3 text-[15px] font-semibold">
-            {plan.active ? `You're on ${PRO.name} — ${pct(PRO.split)} from today.` : `Payment received. ${PRO.name} turns on in a moment; refresh if it hasn't.`}
+            {plan.active ? `You're on ${PRO.name}: ${pct(PRO.split)} from today.` : `Payment received. ${PRO.name} turns on in a moment; refresh if it hasn't.`}
           </p>
         </>
       )}

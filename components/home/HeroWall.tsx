@@ -1,43 +1,52 @@
 import Link from "next/link";
-import QRCode from "@/components/af/QRCode";
-import SensitiveImage from "@/components/site/SensitiveImage";
-import { scanUrl } from "@/lib/qr/render";
-import { artistPath, artPath } from "@/lib/urls";
-import { money } from "@/lib/earnings";
+import { artImage } from "@/lib/artImage";
+import { money, type SizeKey } from "@/lib/earnings";
+import { artPath } from "@/lib/urls";
+import { fromPrice } from "@/components/qr/card";
+import { getWallArt, type HeroArt } from "./heroData";
+import { pieceInfo, pieceLabel } from "./pieces";
+import s from "./HeroWall.module.css";
 
-export type HeroArt = { slug: string; title: string; imageUrl: string; sensitive: string[]; artist: { name: string; slug: string } };
+/** The small frames on the far walls, measured from the wide photo (the phone one doesn't show them). */
+const FRAMES = [
+  { left: "5.719%", top: "20.071%", width: "9.335%", aspectRatio: 0.752, transform: "matrix(.9917,-.1289,0,1,0,0)" },
+  { left: "17.719%", top: "27.297%", width: "6.003%", aspectRatio: 0.696, transform: "matrix(.9988,.0499,0,1,0,0)" },
+  { left: "30.433%", top: "26.349%", width: "9.279%", aspectRatio: 0.76, transform: "matrix(.9976,.0698,0,1,0,0)" },
+  { left: "46.62%", top: "25.443%", width: "6.251%", aspectRatio: 0.725, transform: "matrix(.9929,-.1191,0,1,0,0)" },
+  { left: "56.373%", top: "21.468%", width: "7.416%", aspectRatio: 0.766, transform: "matrix(.9929,-.1191,0,1,0,0)" },
+];
 
 /**
- * The hero: one real piece, framed, with its real code card beside it, like a painting and its wall label.
- * Nothing moves. The code scans, so a phone pointed at the screen lands on the buy page.
+ * The photo behind the home page headline. Any artist's piece hangs in the frame, and the label beside it is the one
+ * the artist would print: their title, their price and a code that opens that piece.
  */
-export default function HeroWall({ art, perPrint, price }: { art: HeroArt; perPrint: number; price: number }) {
-  const first = art.artist.name.split(" ")[0];
-  const href = artPath(art.artist.slug, art.slug);
-
+export default async function HeroWall({ art, markup }: { art: HeroArt | null; markup: Record<SizeKey, number> }) {
+  const info = pieceInfo(art, markup);
+  const href = art ? artPath(art.artist.slug, art.slug) : "/art";
+  const label = await pieceLabel(art, markup, "hero");
+  const around = await getWallArt(FRAMES.length, art?.slug);
+  const by = art ? `${info.title} by ${info.artist}` : info.title;
   return (
-    <figure className="mx-auto w-full max-w-[560px]">
-      <div className="flex items-end gap-[5%]">
-        <Link href={href} aria-label={`${art.title} by ${art.artist.name}`} className="block min-w-0 flex-1 border-[5px] border-ink bg-white p-[4%] shadow-[0_22px_40px_-14px_rgba(21,22,27,.45)]">
-          <div className="aspect-[4/5] overflow-hidden">
-            <SensitiveImage labels={art.sensitive} light>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={art.imageUrl} alt="" className="h-full w-full object-cover" fetchPriority="high" />
-            </SensitiveImage>
-          </div>
+    <div className={s.wall}>
+      <div className={s.stage}>
+        {FRAMES.map((style, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={i} {...artImage(around[i] ?? info.imageUrl, [200, 320, 480])} sizes="13vw" alt="" loading="lazy" decoding="async" className={s.far} style={style} />
+        ))}
+        <Link href={href} className={s.paper} aria-label={`${by}, prints from ${money(fromPrice(info))}`}>
+          <span className={s.mat}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img {...artImage(info.imageUrl)} sizes="(min-width: 640px) 25vw, 45vw" alt="" fetchPriority="high" />
+          </span>
         </Link>
-        <div className="w-[23%] shrink-0 rounded-[4px] border border-line bg-white p-[2%]">
-          <QRCode value={scanUrl(art.slug, art.artist.slug)} dots="rounded" eyes="frame" eyeColor="#8b2a4b" />
-          <b className="mt-1.5 block text-[13px] leading-tight text-ink">Scan to buy a print</b>
-        </div>
+        <Link href={href} className={s.label} tabIndex={-1} aria-hidden="true" dangerouslySetInnerHTML={{ __html: label }} />
+        <picture>
+          <source media="(min-width: 640px)" srcSet="/photos/home/wall-1600.webp 1600w, /photos/home/wall-2560.webp 2560w, /photos/home/wall-3830.webp 3830w" sizes="(min-width: 1024px) 135vw, 250vw" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/photos/home/wall-tall-800.webp" srcSet="/photos/home/wall-tall-800.webp 800w, /photos/home/wall-tall-1300.webp 1300w" sizes="115vw" width={1300} height={2480} fetchPriority="high"
+            alt="A gallery opening. A framed piece hangs on the white wall with a small Artfinity label and QR code by it." className={s.photo} />
+        </picture>
       </div>
-      <figcaption className="mt-5 text-[15px] text-ink-2">
-        <Link href={href} className="font-semibold text-ink no-underline hover:underline">{art.title}</Link> by{" "}
-        <Link href={artistPath(art.artist.slug)} className="text-ink no-underline hover:underline">{art.artist.name}</Link>
-        <span className="block">
-          Medium print {money(price)}. {first} keeps <b className="num text-earned">{money(perPrint)}</b>.
-        </span>
-      </figcaption>
-    </figure>
+    </div>
   );
 }
